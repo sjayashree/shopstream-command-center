@@ -1,0 +1,2474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopStream E-Commerce — Unified Command Center</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              blue: '#0052CC',
+              blueHover: '#0747A6',
+              blueLight: '#DEEBFF',
+              bg: '#F4F5F7',
+              border: '#DFE1E6',
+              text: '#172B4D',
+              subtle: '#5E6C84',
+              greenBg: '#E3FCEF',
+              greenText: '#006644',
+              redBg: '#FFEBE6',
+              redText: '#BF2600',
+              yellowBg: '#FFFAE6',
+              yellowText: '#974F0C',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F4F5F7;
+      color: #172B4D;
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C1C7D0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A5ADBA;
+    }
+    .kanban-card {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+    }
+    .kanban-card:hover {
+      box-shadow: 0 3px 8px rgba(9, 30, 66, 0.12);
+    }
+    .kanban-card.dragging {
+      opacity: 0.45;
+      transform: rotate(1deg);
+    }
+    .column-drop-active {
+      background-color: #DEEBFF !important;
+      box-shadow: inset 0 0 0 2px #0052CC;
+    }
+    .drawer-backdrop {
+      transition: opacity 0.2s ease;
+    }
+    .drawer-panel {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col bg-brand-bg text-brand-text overflow-x-hidden">
+
+  <!-- ======================================================================= -->
+  <!-- TOP NAVIGATION BAR & 4-WAY VIEW TOGGLE                                  -->
+  <!-- ======================================================================= -->
+  <header class="bg-white border-b border-brand-border sticky top-0 z-30 shadow-xs">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: Brand Logo & Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-brand-blue text-white flex items-center justify-center shadow-xs shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm sm:text-base font-extrabold text-brand-text truncate leading-tight">ShopStream E-Commerce</div>
+          <div class="text-[11px] text-brand-subtle truncate">Unified Command Center</div>
+        </div>
+      </div>
+
+      <!-- Center: Prominent 4-Way View Toggle (Segmented Control) -->
+      <nav class="flex items-center bg-[#EBECF0] p-1 rounded-lg border border-brand-border overflow-x-auto max-w-full" role="tablist" aria-label="Command Center Views">
+        <button id="toggle-org" onclick="switchView('org')" class="view-toggle-btn px-3 sm:px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">
+          Organization
+        </button>
+        <button id="toggle-governance" onclick="switchView('governance')" class="view-toggle-btn px-3 sm:px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">
+          Governance
+        </button>
+        <button id="toggle-portfolio" onclick="switchView('portfolio')" class="view-toggle-btn px-3 sm:px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">
+          Portfolio
+        </button>
+        <button id="toggle-roadmap" onclick="switchView('roadmap')" class="view-toggle-btn px-3 sm:px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">
+          Roadmap
+        </button>
+        <button id="toggle-sprints" onclick="switchView('sprints')" class="view-toggle-btn px-3 sm:px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer">
+          Sprints
+        </button>
+      </nav>
+
+      <!-- Right: Live Global Quick Stats Pill -->
+      <div class="hidden xl:flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-[#F4F5F7] border border-brand-border text-xs">
+        <span class="flex items-center gap-1.5 text-brand-subtle">
+          <span class="w-2 h-2 rounded-full bg-brand-blue"></span>
+          <strong id="globalHeadcount" class="text-brand-text">78</strong> HC
+        </span>
+        <span class="text-gray-300">|</span>
+        <span class="flex items-center gap-1.5 text-brand-subtle">
+          <strong id="globalActiveProjects" class="text-brand-text">6</strong> Active Projects
+        </span>
+        <span class="text-gray-300">|</span>
+        <span class="flex items-center gap-1.5 text-brand-subtle">
+          Sprint Done: <strong id="globalSprintPct" class="text-brand-greenText">0%</strong>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 1: ORGANIZATION (#org)                                             -->
+  <!-- ======================================================================= -->
+  <main id="view-org" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top Action Bar -->
+    <div class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#F4F5F7] border border-brand-border text-xs font-semibold text-brand-text">
+          Total Headcount: <strong id="orgHeadcountBadge" class="text-brand-blue">0</strong>
+        </span>
+        <button onclick="openAddRoleModal('ceo')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer">
+          + Add Team / Role
+        </button>
+        <!-- Modular Expansion Slot Buttons -->
+        <button id="btnModularLegal" onclick="activateModularRole('legal')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#F4F5F7] hover:bg-[#EBECF0] text-brand-text border border-brand-border text-xs font-semibold transition-colors cursor-pointer">
+          + General Counsel / Legal
+        </button>
+        <button id="btnModularCco" onclick="activateModularRole('cco')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-brand-blueLight hover:bg-blue-200 text-brand-blue border border-blue-200 text-xs font-semibold transition-colors cursor-pointer">
+          + Chief Customer Officer (CCO)
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleAllOrgSubteams(false)" class="px-2.5 py-1.5 rounded-md text-xs font-medium text-brand-subtle hover:bg-[#F4F5F7] border border-brand-border cursor-pointer">Expand All</button>
+        <button onclick="toggleAllOrgSubteams(true)" class="px-2.5 py-1.5 rounded-md text-xs font-medium text-brand-subtle hover:bg-[#F4F5F7] border border-brand-border cursor-pointer">Collapse Sub-Teams</button>
+      </div>
+    </div>
+
+    <!-- Hierarchical Org Chart Container -->
+    <div id="orgChartContainer" class="space-y-6"></div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 2: GOVERNANCE / RACI MATRIX (#governance)                          -->
+  <!-- ======================================================================= -->
+  <main id="view-governance" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <!-- Legend & Action Bar -->
+    <div class="bg-white rounded-lg border border-brand-border p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-base sm:text-lg font-bold text-brand-text">E-Commerce Governance RACI Matrix</h1>
+        <p class="text-xs sm:text-sm text-brand-subtle mt-0.5">Click any cell to cycle <strong class="text-brand-text">R → A → C → I → —</strong>. Columns sync automatically when modular roles (Legal / CCO) are added in Organization.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="px-2.5 py-1 rounded bg-brand-blueLight text-brand-blue border border-blue-200 font-bold">R Responsible</span>
+          <span class="px-2.5 py-1 rounded bg-brand-redBg text-brand-redText border border-red-200 font-bold">A Accountable</span>
+          <span class="px-2.5 py-1 rounded bg-brand-yellowBg text-brand-yellowText border border-amber-200 font-bold">C Consulted</span>
+          <span class="px-2.5 py-1 rounded bg-[#EBECF0] text-brand-subtle border border-brand-border font-bold">I Informed</span>
+        </div>
+        <button onclick="openAddWorkflowModal()" class="px-3.5 py-2 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer">
+          + Add Workflow Row
+        </button>
+      </div>
+    </div>
+
+    <!-- RACI Matrix Table -->
+    <div class="bg-white rounded-lg border border-brand-border shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead id="raciTableHead"></thead>
+          <tbody id="raciTableBody" class="divide-y divide-gray-100 text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 3: PORTFOLIO (#portfolio) — DEFAULT VIEW                           -->
+  <!-- ======================================================================= -->
+  <main id="view-portfolio" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- 4 Top KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-subtle">Active Projects</p>
+          <p id="kpiActiveCount" class="text-2xl font-extrabold text-brand-text mt-1">6</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-brand-blueLight text-brand-blue flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-subtle">Pipeline Projects</p>
+          <p id="kpiPipelineCount" class="text-2xl font-extrabold text-brand-text mt-1">3</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-[#EBECF0] text-brand-subtle flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-subtle">At-Risk Projects</p>
+          <p id="kpiAtRiskCount" class="text-2xl font-extrabold text-brand-redText mt-1">1</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-brand-redBg text-brand-redText flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-subtle">Avg Active Sprint Completion</p>
+          <p id="kpiAvgCompletion" class="text-2xl font-extrabold text-brand-greenText mt-1">0%</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-brand-greenBg text-brand-greenText flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Action Bar -->
+    <section class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3 flex-1">
+        <div class="relative flex-1 min-w-[200px] max-w-xs">
+          <svg class="w-4 h-4 text-brand-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          <input id="portfolioSearch" type="text" placeholder="Search projects, KPIs, pillars..." class="w-full bg-[#FAFBFC] focus:bg-white border border-brand-border rounded-md pl-9 pr-3 py-1.5 text-xs sm:text-sm text-brand-text placeholder-brand-subtle focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+        </div>
+        <select id="portfolioPillarFilter" class="bg-[#FAFBFC] border border-brand-border rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium text-brand-text focus:outline-none focus:ring-2 focus:ring-brand-blue cursor-pointer">
+          <option value="All">All Executive Pillars</option>
+        </select>
+        <select id="portfolioHealthFilter" class="bg-[#FAFBFC] border border-brand-border rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium text-brand-text focus:outline-none focus:ring-2 focus:ring-brand-blue cursor-pointer">
+          <option value="All">All Health Statuses</option>
+          <option value="On Track">On Track</option>
+          <option value="In Progress">In Progress</option>
+          <option value="At Risk">At Risk</option>
+        </select>
+      </div>
+      <button onclick="openNewProjectModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer">
+        + New Project
+      </button>
+    </section>
+
+    <!-- Active Projects Grid -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm sm:text-base font-bold text-brand-text flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-brand-blue"></span>
+          Active Projects
+          <span id="activeProjectsBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-brand-blueLight text-brand-blue">6</span>
+        </h2>
+        <span class="text-xs text-brand-subtle">Progress bars sync live from Sprint ticket points</span>
+      </div>
+      <div id="activeProjectsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Pipeline Projects Grid -->
+    <section class="space-y-3 pt-1">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm sm:text-base font-bold text-brand-text flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+          Pipeline Projects
+          <span id="pipelineProjectsBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#EBECF0] text-brand-subtle">3</span>
+        </h2>
+        <span class="text-xs text-brand-subtle">Promote vetted initiatives directly into Active execution &amp; Sprints</span>
+      </div>
+      <div id="pipelineProjectsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Portfolio Load by Executive Pillar -->
+    <section class="bg-white rounded-lg border border-brand-border shadow-xs overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+        <h2 class="text-sm font-bold text-brand-text">Portfolio Load by Executive Pillar</h2>
+        <span class="text-xs text-brand-subtle">Live-computed across Active &amp; Pipeline projects</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-brand-border text-[11px] font-bold uppercase tracking-wider text-brand-subtle bg-white">
+              <th class="py-3 pl-5 pr-4">Executive Pillar</th>
+              <th class="py-3 px-4 text-center">Active Lead</th>
+              <th class="py-3 px-4 text-center">Active Support</th>
+              <th class="py-3 px-4 text-center">Pipeline Sponsor</th>
+              <th class="py-3 pl-4 pr-5 text-center">Total Touchpoints</th>
+            </tr>
+          </thead>
+          <tbody id="portfolioLoadBody" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 3.5: PRODUCT DEVELOPMENT ROADMAP (#roadmap)                        -->
+  <!-- ======================================================================= -->
+  <main id="view-roadmap" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top KPI Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-subtle">Total Roadmap Effort</p>
+          <p id="rmKpiEffort" class="text-2xl font-extrabold text-brand-text mt-1">0 wks</p>
+          <p class="text-[11px] text-brand-subtle mt-0.5">Complexity-weighted dev-weeks</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-brand-blueLight text-brand-blue flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-subtle">Effective Team Availability</p>
+          <p id="rmKpiAvail" class="text-2xl font-extrabold text-brand-blue mt-1">85%</p>
+          <p id="rmKpiCapSub" class="text-[11px] text-brand-subtle mt-0.5">Accounts for PTO &amp; ceremonies</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-subtle">High / Very High Complexity</p>
+          <p id="rmKpiComplex" class="text-2xl font-extrabold text-brand-yellowText mt-1">0</p>
+          <p class="text-[11px] text-brand-subtle mt-0.5">Requires architectural &amp; QA buffer</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-brand-yellowBg text-brand-yellowText flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand-subtle">Capacity Over-Allocations</p>
+          <p id="rmKpiAlerts" class="text-2xl font-extrabold text-brand-redText mt-1">0</p>
+          <p class="text-[11px] text-brand-subtle mt-0.5">Team-quarters exceeding 95% load</p>
+        </div>
+        <div class="w-10 h-10 rounded-lg bg-brand-redBg text-brand-redText flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Availability & Filter Control Bar -->
+    <section class="bg-white rounded-lg border border-brand-border p-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <!-- Team Availability Simulator -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <label for="rmAvailabilitySlider" class="text-xs font-bold uppercase tracking-wider text-brand-subtle whitespace-nowrap">Team Availability:</label>
+          <input id="rmAvailabilitySlider" type="range" min="55" max="100" step="5" value="85" oninput="setTeamAvailability(this.value)" class="w-28 sm:w-36 accent-[#0052CC] cursor-pointer" />
+          <span id="rmAvailabilityVal" class="px-2 py-0.5 rounded bg-brand-blueLight text-brand-blue text-xs font-extrabold w-12 text-center">85%</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button onclick="setTeamAvailability(65)" class="px-2.5 py-1 rounded text-[11px] font-semibold border border-brand-border bg-[#FAFBFC] hover:bg-[#EBECF0] text-brand-subtle cursor-pointer" title="Holiday / PTO Heavy">Holiday (65%)</button>
+          <button onclick="setTeamAvailability(85)" class="px-2.5 py-1 rounded text-[11px] font-semibold border border-brand-border bg-[#FAFBFC] hover:bg-[#EBECF0] text-brand-subtle cursor-pointer" title="Standard Sustainable Pace">Standard (85%)</button>
+          <button onclick="setTeamAvailability(95)" class="px-2.5 py-1 rounded text-[11px] font-semibold border border-brand-border bg-[#FAFBFC] hover:bg-[#EBECF0] text-brand-subtle cursor-pointer" title="Peak Launch Push">Peak (95%)</button>
+        </div>
+      </div>
+
+      <!-- Roadmap Filters -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <select id="rmScopeFilter" onchange="state.roadmapScopeFilter=this.value; renderRoadmapView()" class="bg-[#FAFBFC] border border-brand-border rounded-md px-2.5 py-1.5 text-xs font-semibold text-brand-text cursor-pointer">
+          <option value="all">All Initiatives (Active + Pipeline)</option>
+          <option value="active">Active Projects Only</option>
+          <option value="pipeline">Pipeline Only</option>
+        </select>
+        <select id="rmPillarFilter" onchange="state.roadmapPillarFilter=this.value; renderRoadmapView()" class="bg-[#FAFBFC] border border-brand-border rounded-md px-2.5 py-1.5 text-xs font-semibold text-brand-text cursor-pointer">
+          <option value="All">All Pillars</option>
+        </select>
+        <select id="rmComplexityFilter" onchange="state.roadmapComplexityFilter=this.value; renderRoadmapView()" class="bg-[#FAFBFC] border border-brand-border rounded-md px-2.5 py-1.5 text-xs font-semibold text-brand-text cursor-pointer">
+          <option value="All">All Complexities</option>
+          <option value="Very High">Very High (XL)</option>
+          <option value="High">High (L)</option>
+          <option value="Medium">Medium (M)</option>
+          <option value="Low">Low (S)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Product Development Cycle Phases Banner -->
+    <section class="bg-white rounded-lg border border-brand-border p-4 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-brand-subtle">Standard Product Development Cycle (Complexity-Scaled)</h2>
+        <span class="text-[11px] text-brand-subtle">Lower team availability automatically adds schedule slip buffers to high-complexity bars</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+        <div class="p-2.5 rounded-md bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-800">1. Discovery &amp; Scope</div>
+          <div class="text-[11px] text-brand-subtle mt-0.5">15% · PRD, KPIs, UX wireframes</div>
+        </div>
+        <div class="p-2.5 rounded-md bg-purple-50 border border-purple-200">
+          <div class="font-bold text-purple-900">2. Architecture &amp; Spec</div>
+          <div class="text-[11px] text-purple-700 mt-0.5">15% · API contracts, PCI/risk design</div>
+        </div>
+        <div class="p-2.5 rounded-md bg-brand-blueLight/70 border border-blue-200">
+          <div class="font-bold text-brand-blueHover">3. Build &amp; Integration</div>
+          <div class="text-[11px] text-brand-blue mt-0.5">45% · Sprints, PR reviews, CI/CD</div>
+        </div>
+        <div class="p-2.5 rounded-md bg-brand-yellowBg border border-amber-200">
+          <div class="font-bold text-brand-yellowText">4. QA &amp; Hardening</div>
+          <div class="text-[11px] text-brand-yellowText/90 mt-0.5">15% · Staging, load &amp; device QA</div>
+        </div>
+        <div class="p-2.5 rounded-md bg-brand-greenBg border border-emerald-200">
+          <div class="font-bold text-brand-greenText">5. Launch &amp; Measure</div>
+          <div class="text-[11px] text-brand-greenText/90 mt-0.5">10% · Feature flags, KPI tracking</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gantt Timeline Section -->
+    <section class="bg-white rounded-lg border border-brand-border shadow-xs overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-brand-border bg-[#FAFBFC] flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-brand-text">Product Development Timeline (Q4 2026 – Q3 2027)</h2>
+          <p class="text-xs text-brand-subtle">Click any initiative row to adjust complexity, effort, or target window. Dashed red extension indicates availability slip risk.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#00875A]"></span>On Track</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#0052CC]"></span>In Progress</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-[#DE350B]"></span>At Risk</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-slate-400"></span>Pipeline</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-amber-400 border border-dashed border-amber-700"></span>Availability Buffer</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <div class="min-w-[980px]">
+          <!-- Timeline Quarter & Month Header -->
+          <div class="grid grid-cols-12 border-b border-brand-border bg-[#FAFBFC] text-[11px] font-bold text-brand-subtle">
+            <div class="col-span-4 py-2.5 px-4 border-r border-brand-border uppercase tracking-wider">Initiative · Complexity · Dependencies</div>
+            <div class="col-span-8 grid grid-cols-10 text-center">
+              <div class="py-2 border-r border-brand-border bg-blue-50/50 text-brand-blue">Dec '26<div class="text-[9px] font-medium">Q4 · Now</div></div>
+              <div class="py-2 border-r border-gray-200">Jan '27<div class="text-[9px] font-normal">Q1</div></div>
+              <div class="py-2 border-r border-gray-200">Feb '27<div class="text-[9px] font-normal">Q1</div></div>
+              <div class="py-2 border-r border-brand-border">Mar '27<div class="text-[9px] font-normal">Q1</div></div>
+              <div class="py-2 border-r border-gray-200">Apr '27<div class="text-[9px] font-normal">Q2</div></div>
+              <div class="py-2 border-r border-gray-200">May '27<div class="text-[9px] font-normal">Q2</div></div>
+              <div class="py-2 border-r border-brand-border">Jun '27<div class="text-[9px] font-normal">Q2</div></div>
+              <div class="py-2 border-r border-gray-200">Jul '27<div class="text-[9px] font-normal">Q3</div></div>
+              <div class="py-2 border-r border-gray-200">Aug '27<div class="text-[9px] font-normal">Q3</div></div>
+              <div class="py-2">Sep '27<div class="text-[9px] font-normal">Q3</div></div>
+            </div>
+          </div>
+
+          <!-- Dynamic Gantt Rows -->
+          <div id="roadmapGanttBody" class="divide-y divide-gray-100"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Team Availability & Quarterly Capacity Matrix -->
+    <section class="bg-white rounded-lg border border-brand-border shadow-xs overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-brand-border bg-[#FAFBFC] flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-brand-text">Team Availability &amp; Quarterly Capacity Utilization</h2>
+          <p class="text-xs text-brand-subtle">Synced live with headcount from the Organization tab and project complexity weights</p>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] font-semibold">
+          <span class="px-2 py-0.5 rounded bg-brand-greenBg text-brand-greenText">&lt; 80% Healthy</span>
+          <span class="px-2 py-0.5 rounded bg-brand-yellowBg text-brand-yellowText">80–95% Tight</span>
+          <span class="px-2 py-0.5 rounded bg-brand-redBg text-brand-redText">&gt; 95% Overallocated</span>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-brand-border bg-white text-[11px] font-bold uppercase tracking-wider text-brand-subtle">
+              <th class="py-3 pl-5 pr-3">Delivery Pillar</th>
+              <th class="py-3 px-3 text-center">Org HC</th>
+              <th class="py-3 px-3 text-center">Avail. Cap / Qtr</th>
+              <th class="py-3 px-3">Q4 2026 (Dec)</th>
+              <th class="py-3 px-3">Q1 2027 (Jan–Mar)</th>
+              <th class="py-3 px-3">Q2 2027 (Apr–Jun)</th>
+              <th class="py-3 pl-3 pr-5">Q3 2027 (Jul–Sep)</th>
+            </tr>
+          </thead>
+          <tbody id="roadmapCapacityBody" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- VIEW 4: SPRINTS (#sprints)                                              -->
+  <!-- ======================================================================= -->
+  <main id="view-sprints" class="hidden flex-1 flex-col min-h-0">
+    <!-- Secondary Sub-Bar -->
+    <div class="bg-white border-b border-brand-border px-4 sm:px-6 py-3">
+      <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Project Filter Selector -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label for="sprintProjectFilter" class="text-xs font-bold uppercase tracking-wider text-brand-subtle">Project Scope:</label>
+          <select id="sprintProjectFilter" onchange="onSprintProjectChange(this.value)" class="bg-[#FAFBFC] border border-brand-border rounded-md px-3 py-1.5 text-xs sm:text-sm font-semibold text-brand-text focus:outline-none focus:ring-2 focus:ring-brand-blue cursor-pointer"></select>
+        </div>
+
+        <!-- Sub-view Toggle: Scrum Board | Backlog | Health Dashboard -->
+        <div class="flex items-center bg-[#F4F5F7] p-1 rounded-lg border border-brand-border" role="tablist">
+          <button id="subtab-board" onclick="switchSprintSubView('board')" class="sprint-subtab px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">Scrum Board</button>
+          <button id="subtab-backlog" onclick="switchSprintSubView('backlog')" class="sprint-subtab px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">Backlog</button>
+          <button id="subtab-dashboard" onclick="switchSprintSubView('dashboard')" class="sprint-subtab px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer">Health Dashboard</button>
+        </div>
+
+        <!-- Create Issue -->
+        <button onclick="openCreateIssueModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs sm:text-sm font-semibold shadow-xs transition-colors cursor-pointer">
+          + Create Issue
+        </button>
+      </div>
+    </div>
+
+    <!-- SUB-VIEW A: SCRUM BOARD -->
+    <section id="sprint-sub-board" class="flex-1 overflow-x-auto p-4 sm:p-5">
+      <div id="kanbanColumnsContainer" class="flex gap-3.5 items-start min-h-[calc(100vh-195px)] pb-4"></div>
+    </section>
+
+    <!-- SUB-VIEW B: BACKLOG -->
+    <section id="sprint-sub-backlog" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+      <div class="bg-white rounded-lg border border-brand-border p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input id="backlogSearch" type="text" placeholder="Filter backlog issues..." class="w-48 sm:w-64 bg-[#FAFBFC] border border-brand-border rounded-md px-3 py-1.5 text-xs sm:text-sm text-brand-text focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+          <div class="flex items-center bg-[#F4F5F7] p-0.5 rounded-md border border-brand-border">
+            <button onclick="setBacklogType('All')" data-btype="All" class="btype-btn px-2.5 py-1 text-xs font-semibold rounded bg-white text-brand-blue shadow-xs cursor-pointer">All</button>
+            <button onclick="setBacklogType('Story')" data-btype="Story" class="btype-btn px-2.5 py-1 text-xs font-medium rounded text-brand-subtle cursor-pointer">Stories</button>
+            <button onclick="setBacklogType('Bug')" data-btype="Bug" class="btype-btn px-2.5 py-1 text-xs font-medium rounded text-brand-subtle cursor-pointer">Bugs</button>
+          </div>
+        </div>
+        <span class="text-xs text-brand-subtle">Change sprint inline or click any row to edit details</span>
+      </div>
+      <div id="backlogAccordions" class="space-y-4"></div>
+    </section>
+
+    <!-- SUB-VIEW C: HEALTH DASHBOARD -->
+    <section id="sprint-sub-dashboard" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+      <!-- Live Sprint Health Bar -->
+      <div class="bg-white rounded-lg border border-brand-border p-5 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm sm:text-base font-bold text-brand-text">Live Sprint Health</h2>
+          <span id="dashHealthSummary" class="text-xs font-semibold text-brand-text"></span>
+        </div>
+        <div class="w-full h-4 bg-[#EBECF0] rounded-full overflow-hidden flex mb-3">
+          <div id="dashBarDone" class="bg-[#00875A] h-full transition-all duration-300" style="width: 0%"></div>
+          <div id="dashBarInProg" class="bg-[#0052CC] h-full transition-all duration-300" style="width: 0%"></div>
+          <div id="dashBarToDo" class="bg-[#C1C7D0] h-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 text-xs text-brand-subtle">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#00875A]"></span> Done (<strong id="dashPctDone" class="text-brand-text">0%</strong>)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#0052CC]"></span> In Progress / Review / QA (<strong id="dashPctInProg" class="text-brand-text">0%</strong>)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#C1C7D0]"></span> To Do (<strong id="dashPctToDo" class="text-brand-text">0%</strong>)</span>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-lg border border-brand-border p-5 shadow-xs">
+          <h3 class="text-sm font-bold text-brand-text mb-3">Status Distribution</h3>
+          <div class="relative h-56 w-full">
+            <canvas id="statusDoughnutChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-lg border border-brand-border p-5 shadow-xs">
+          <h3 class="text-sm font-bold text-brand-text mb-3">Active Project Completion (%)</h3>
+          <div class="relative h-56 w-full">
+            <canvas id="projectProgressChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- IMMEDIATE ATTENTION: HIGH PRIORITY & AT-RISK ISSUES -->
+      <div class="bg-white rounded-lg border border-red-200 shadow-xs overflow-hidden">
+        <!-- Urgency Accent Header -->
+        <div class="px-5 py-3.5 bg-gradient-to-r from-[#FFEBE6] via-[#FFFAE6]/70 to-white border-b border-red-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#DE350B] animate-pulse shrink-0"></span>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-[#BF2600] leading-tight">
+                Immediate Attention — High Priority &amp; At-Risk Issues
+              </h3>
+              <p class="text-[11px] text-brand-subtle">
+                Non-Done tickets flagged as Highest/High Priority, Blocked, Critical Bug, or belonging to an At-Risk project
+              </p>
+            </div>
+            <span id="dashUrgentCount" class="ml-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-[#DE350B] text-white">0</span>
+          </div>
+
+          <!-- Interactive Filter Pills -->
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter urgent issues">
+            <button data-ufilter="all" onclick="setUrgentFilter('all')" class="ufilter-btn px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer">All Urgent</button>
+            <button data-ufilter="priority" onclick="setUrgentFilter('priority')" class="ufilter-btn px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer">Highest / High Priority</button>
+            <button data-ufilter="atrisk" onclick="setUrgentFilter('atrisk')" class="ufilter-btn px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer">At-Risk Projects</button>
+            <button data-ufilter="blocked" onclick="setUrgentFilter('blocked')" class="ufilter-btn px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer">Blocked &amp; Critical Bugs</button>
+          </div>
+        </div>
+
+        <!-- Urgent Issues Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-brand-border bg-[#FAFBFC] text-[11px] font-bold uppercase tracking-wider text-brand-subtle">
+                <th class="py-2.5 pl-5 pr-3">Key</th>
+                <th class="py-2.5 px-3">Summary &amp; Project</th>
+                <th class="py-2.5 px-3">Urgency Reasons</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-center">Assignee</th>
+                <th class="py-2.5 px-3 text-center">Pts</th>
+                <th class="py-2.5 pl-3 pr-5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dashUrgentBody" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tables Row: Blocked & Critical Bugs -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-lg border border-brand-border shadow-xs overflow-hidden">
+          <div class="px-5 py-3 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+            <h3 class="text-sm font-bold text-brand-text">Blocked &amp; Impediments</h3>
+            <span id="dashBlockedCount" class="px-2 py-0.5 rounded-full text-xs font-bold bg-brand-redBg text-brand-redText">0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-brand-border text-[11px] uppercase text-brand-subtle">
+                  <th class="py-2.5 pl-4 pr-2">Key</th>
+                  <th class="py-2.5 px-2">Summary &amp; Reason</th>
+                  <th class="py-2.5 pl-2 pr-4">Status</th>
+                </tr>
+              </thead>
+              <tbody id="dashBlockedBody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-lg border border-brand-border shadow-xs overflow-hidden">
+          <div class="px-5 py-3 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+            <h3 class="text-sm font-bold text-brand-text">Open Critical / High Bugs</h3>
+            <span id="dashBugsCount" class="px-2 py-0.5 rounded-full text-xs font-bold bg-brand-redBg text-brand-redText">0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-brand-border text-[11px] uppercase text-brand-subtle">
+                  <th class="py-2.5 pl-4 pr-2">Key</th>
+                  <th class="py-2.5 px-2">Summary</th>
+                  <th class="py-2.5 px-2">Priority</th>
+                  <th class="py-2.5 pl-2 pr-4">Status</th>
+                </tr>
+              </thead>
+              <tbody id="dashBugsBody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- DRAWER 1: ROLE DETAIL DRAWER (ORG)                                      -->
+  <!-- ======================================================================= -->
+  <div id="roleDrawerOverlay" class="fixed inset-0 z-50 hidden" aria-modal="true" role="dialog">
+    <div id="roleDrawerBackdrop" onclick="closeRoleDrawer()" class="drawer-backdrop fixed inset-0 bg-[#091E42]/50 opacity-0"></div>
+    <div id="roleDrawerPanel" class="drawer-panel fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl border-l border-brand-border translate-x-full flex flex-col">
+      <div class="px-6 py-4 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+        <span id="rdPillarBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase"></span>
+        <button onclick="closeRoleDrawer()" class="p-1.5 rounded-md text-brand-subtle hover:bg-gray-200 cursor-pointer" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+        <div id="ccoSpinOutBox" class="hidden p-3.5 rounded-lg bg-brand-blueLight/70 border border-blue-200 space-y-2">
+          <div class="text-xs font-bold text-brand-blueHover">Modular Re-Org Action</div>
+          <p class="text-xs text-brand-text">Reassign <strong>Account Team</strong> and <strong>Customer Support</strong> from VP of Sales directly under CCO.</p>
+          <button onclick="spinOutToCco()" class="w-full py-1.5 px-3 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs font-semibold cursor-pointer">
+            Spin out Account Team &amp; Customer Support under CCO
+          </button>
+        </div>
+
+        <div>
+          <label for="rdTitle" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Role / Team Title</label>
+          <input id="rdTitle" type="text" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm font-semibold text-brand-text focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div id="rdParentWrap" class="col-span-2">
+            <label for="rdParent" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Reports To</label>
+            <select id="rdParent" class="w-full border border-brand-border rounded-md px-2.5 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-blue"></select>
+          </div>
+          <div>
+            <label for="rdHeadcount" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Headcount</label>
+            <input id="rdHeadcount" type="number" min="1" max="500" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+          </div>
+        </div>
+        <div>
+          <label for="rdMandate" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Mandate</label>
+          <textarea id="rdMandate" rows="3" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"></textarea>
+        </div>
+        <div>
+          <label for="rdKpis" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">KPIs (comma-separated)</label>
+          <input id="rdKpis" type="text" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+        </div>
+      </div>
+      <div class="px-6 py-3.5 border-t border-brand-border bg-[#FAFBFC] flex items-center justify-between gap-2">
+        <button id="rdDeleteBtn" onclick="deleteCurrentRole()" class="px-3 py-1.5 rounded-md text-xs font-semibold text-brand-redText hover:bg-brand-redBg cursor-pointer">Delete Role</button>
+        <div class="flex items-center gap-2">
+          <button onclick="openAddRoleModal(activeRoleId)" class="px-3 py-1.5 rounded-md border border-brand-border bg-white hover:bg-[#F4F5F7] text-xs font-semibold cursor-pointer">+ Sub-Team</button>
+          <button onclick="saveRoleDrawer()" class="px-4 py-1.5 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs font-semibold cursor-pointer">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- DRAWER 2: PROJECT DETAIL DRAWER (PORTFOLIO)                             -->
+  <!-- ======================================================================= -->
+  <div id="projectDrawerOverlay" class="fixed inset-0 z-50 hidden" aria-modal="true" role="dialog">
+    <div id="projectDrawerBackdrop" onclick="closeProjectDrawer()" class="drawer-backdrop fixed inset-0 bg-[#091E42]/50 opacity-0"></div>
+    <div id="projectDrawerPanel" class="drawer-panel fixed inset-y-0 right-0 w-full max-w-lg bg-white shadow-2xl border-l border-brand-border translate-x-full flex flex-col">
+      <div class="px-6 py-4 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="pdId" class="px-2 py-0.5 rounded bg-brand-blueLight text-brand-blue text-xs font-bold">PRJ-01</span>
+          <span id="pdCat" class="px-2 py-0.5 rounded bg-[#EBECF0] text-brand-subtle text-[11px] font-bold uppercase">Active</span>
+        </div>
+        <button onclick="closeProjectDrawer()" class="p-1.5 rounded-md text-brand-subtle hover:bg-gray-200 cursor-pointer" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+        <div>
+          <label for="pdName" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Project Name</label>
+          <input id="pdName" type="text" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pdStatus" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Health / Stage</label>
+            <select id="pdStatus" class="w-full border border-brand-border rounded-md px-2.5 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-blue"></select>
+          </div>
+          <div>
+            <label for="pdTarget" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Target Launch</label>
+            <input id="pdTarget" type="text" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pdLead" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Lead Pillar</label>
+            <select id="pdLead" class="w-full border border-brand-border rounded-md px-2.5 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-blue"></select>
+          </div>
+          <div>
+            <label for="pdSupport" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Supporting Pillars</label>
+            <input id="pdSupport" type="text" class="w-full border border-brand-border rounded-md px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+          </div>
+        </div>
+        <div>
+          <label for="pdKpi" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Target KPI</label>
+          <input id="pdKpi" type="text" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pdComplexity" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Complexity</label>
+            <select id="pdComplexity" class="w-full border border-brand-border rounded-md px-2.5 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-blue">
+              <option value="Low">Low (S)</option>
+              <option value="Medium">Medium (M)</option>
+              <option value="High">High (L)</option>
+              <option value="Very High">Very High (XL)</option>
+            </select>
+          </div>
+          <div>
+            <label for="pdEffortWeeks" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Effort (Dev-Weeks)</label>
+            <input id="pdEffortWeeks" type="number" min="2" max="120" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+          </div>
+        </div>
+        <div>
+          <label for="pdNotes" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Scope / Notes</label>
+          <textarea id="pdNotes" rows="3" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"></textarea>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 border-t border-brand-border bg-[#FAFBFC] flex items-center justify-between gap-2">
+        <button onclick="deleteCurrentProject()" class="px-3 py-1.5 rounded-md text-xs font-semibold text-brand-redText hover:bg-brand-redBg cursor-pointer">Delete</button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeProjectDrawer()" class="px-3.5 py-1.5 rounded-md text-xs font-semibold text-brand-subtle hover:bg-gray-200 cursor-pointer">Cancel</button>
+          <button onclick="saveProjectDrawer()" class="px-4 py-1.5 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs font-semibold cursor-pointer">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- DRAWER 3: ISSUE DETAIL DRAWER (SPRINTS)                                 -->
+  <!-- ======================================================================= -->
+  <div id="issueDrawerOverlay" class="fixed inset-0 z-50 hidden" aria-modal="true" role="dialog">
+    <div id="issueDrawerBackdrop" onclick="closeIssueDrawer()" class="drawer-backdrop fixed inset-0 bg-[#091E42]/50 opacity-0"></div>
+    <div id="issueDrawerPanel" class="drawer-panel fixed inset-y-0 right-0 w-full max-w-lg bg-white shadow-2xl border-l border-brand-border translate-x-full flex flex-col">
+      <div class="px-6 py-4 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="idTypeIcon"></span>
+          <span id="idKey" class="text-sm font-bold text-brand-blue">ECOM-101</span>
+          <span id="idProjTag" class="px-2 py-0.5 rounded bg-brand-blueLight text-brand-blue text-[11px] font-bold">PRJ-01</span>
+        </div>
+        <button onclick="closeIssueDrawer()" class="p-1.5 rounded-md text-brand-subtle hover:bg-gray-200 cursor-pointer" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+        <div>
+          <label for="idSummary" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Summary</label>
+          <input id="idSummary" type="text" class="w-full border border-brand-border rounded-md px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+        </div>
+        <div class="grid grid-cols-2 gap-3 bg-[#F4F5F7] p-3.5 rounded-lg border border-brand-border">
+          <div>
+            <label for="idProject" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Project</label>
+            <select id="idProject" class="w-full bg-white border border-brand-border rounded-md px-2 py-1.5 text-xs font-semibold"></select>
+          </div>
+          <div>
+            <label for="idStatus" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Status</label>
+            <select id="idStatus" class="w-full bg-white border border-brand-border rounded-md px-2 py-1.5 text-xs font-semibold">
+              <option value="To Do">To Do</option>
+              <option value="In Progress">In Progress</option>
+              <option value="In Review">In Review</option>
+              <option value="QA Testing">QA Testing</option>
+              <option value="Ready for Release">Ready for Release</option>
+              <option value="Done">Done</option>
+            </select>
+          </div>
+          <div>
+            <label for="idSprint" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Sprint</label>
+            <select id="idSprint" class="w-full bg-white border border-brand-border rounded-md px-2 py-1.5 text-xs font-semibold">
+              <option value="Sprint 1">Sprint 1</option>
+              <option value="Sprint 2">Sprint 2</option>
+              <option value="Backlog">Backlog</option>
+            </select>
+          </div>
+          <div>
+            <label for="idPriority" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Priority</label>
+            <select id="idPriority" class="w-full bg-white border border-brand-border rounded-md px-2 py-1.5 text-xs font-semibold">
+              <option value="Highest">Highest</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div>
+            <label for="idAssignee" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Assignee</label>
+            <select id="idAssignee" class="w-full bg-white border border-brand-border rounded-md px-2 py-1.5 text-xs font-semibold">
+              <option value="AK">Alex Kim (AK)</option>
+              <option value="JS">Jordan Smith (JS)</option>
+              <option value="MR">Maya Rivera (MR)</option>
+              <option value="DL">Devon Lee (DL)</option>
+              <option value="SP">Sam Patel (SP)</option>
+              <option value="UN">Unassigned</option>
+            </select>
+          </div>
+          <div>
+            <label for="idPoints" class="block text-[11px] font-bold uppercase text-brand-subtle mb-1">Story Points</label>
+            <input id="idPoints" type="number" min="0" max="21" class="w-full bg-white border border-brand-border rounded-md px-2.5 py-1.5 text-xs font-semibold" />
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-lg border border-red-200 bg-brand-redBg/40 space-y-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="idBlocked" type="checkbox" onchange="document.getElementById('idBlockedReasonWrap').classList.toggle('hidden', !this.checked)" class="w-4 h-4 accent-[#BF2600]" />
+            <span class="text-xs font-bold text-brand-redText uppercase">Flag as Blocked</span>
+          </label>
+          <div id="idBlockedReasonWrap" class="hidden">
+            <input id="idBlockedReason" type="text" placeholder="Enter blocker reason..." class="w-full bg-white border border-red-200 rounded-md px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 border-t border-brand-border bg-[#FAFBFC] flex items-center justify-between gap-2">
+        <button onclick="deleteCurrentIssue()" class="px-3 py-1.5 rounded-md text-xs font-semibold text-brand-redText hover:bg-brand-redBg cursor-pointer">Delete Issue</button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeIssueDrawer()" class="px-3.5 py-1.5 rounded-md text-xs font-semibold text-brand-subtle hover:bg-gray-200 cursor-pointer">Cancel</button>
+          <button onclick="saveIssueDrawer()" class="px-4 py-1.5 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs font-semibold cursor-pointer">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODALS (ADD ROLE, ADD WORKFLOW, NEW PROJECT, CREATE ISSUE)              -->
+  <!-- ======================================================================= -->
+  <!-- Add Role Modal -->
+  <div id="addRoleModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#091E42]/50">
+    <div class="bg-white rounded-lg shadow-2xl border border-brand-border w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+        <h3 class="text-sm font-bold">Add Team / Role</h3>
+        <button onclick="closeModal('addRoleModal')" class="text-brand-subtle hover:text-brand-text cursor-pointer">✕</button>
+      </div>
+      <form id="addRoleForm" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-brand-subtle mb-1">Title *</label>
+          <input id="arTitle" type="text" required placeholder="e.g. VP of Merchandising" class="w-full border border-brand-border rounded-md px-3 py-1.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Reports To</label>
+            <select id="arParent" class="w-full border border-brand-border rounded-md px-2 py-1.5 text-xs bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Headcount</label>
+            <input id="arHeadcount" type="number" min="1" value="3" class="w-full border border-brand-border rounded-md px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-brand-subtle mb-1">Mandate</label>
+          <input id="arMandate" type="text" placeholder="Core team responsibility..." class="w-full border border-brand-border rounded-md px-3 py-1.5 text-sm" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-brand-border">
+          <button type="button" onclick="closeModal('addRoleModal')" class="px-3.5 py-1.5 rounded-md text-xs font-semibold text-brand-subtle hover:bg-gray-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-md bg-brand-blue text-white text-xs font-semibold cursor-pointer">Add Role</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Workflow Modal -->
+  <div id="addWorkflowModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#091E42]/50">
+    <div class="bg-white rounded-lg shadow-2xl border border-brand-border w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+        <h3 class="text-sm font-bold">Add Governance Workflow</h3>
+        <button onclick="closeModal('addWorkflowModal')" class="text-brand-subtle hover:text-brand-text cursor-pointer">✕</button>
+      </div>
+      <form id="addWorkflowForm" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-brand-subtle mb-1">Workflow Name *</label>
+          <input id="awName" type="text" required placeholder="e.g. Black Friday Load Testing & Readiness" class="w-full border border-brand-border rounded-md px-3 py-1.5 text-sm" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-brand-border">
+          <button type="button" onclick="closeModal('addWorkflowModal')" class="px-3.5 py-1.5 rounded-md text-xs font-semibold text-brand-subtle hover:bg-gray-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-md bg-brand-blue text-white text-xs font-semibold cursor-pointer">Add Workflow</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Project Modal -->
+  <div id="newProjectModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#091E42]/50">
+    <div class="bg-white rounded-lg shadow-2xl border border-brand-border w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+        <h3 class="text-sm font-bold">New Project</h3>
+        <button onclick="closeModal('newProjectModal')" class="text-brand-subtle hover:text-brand-text cursor-pointer">✕</button>
+      </div>
+      <form id="newProjectForm" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Category</label>
+            <select id="npCategory" class="w-full border border-brand-border rounded-md px-2 py-1.5 text-xs bg-white">
+              <option value="active">Active Project</option>
+              <option value="pipeline">Pipeline Project</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Lead Pillar</label>
+            <select id="npLead" class="w-full border border-brand-border rounded-md px-2 py-1.5 text-xs bg-white"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-brand-subtle mb-1">Project Name *</label>
+          <input id="npName" type="text" required placeholder="e.g. Express 1-Click Reorder" class="w-full border border-brand-border rounded-md px-3 py-1.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Target Launch</label>
+            <input id="npTarget" type="text" value="Q2 2027" class="w-full border border-brand-border rounded-md px-3 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Target KPI</label>
+            <input id="npKpi" type="text" placeholder="e.g. Repeat rate +15%" class="w-full border border-brand-border rounded-md px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-brand-border">
+          <button type="button" onclick="closeModal('newProjectModal')" class="px-3.5 py-1.5 rounded-md text-xs font-semibold text-brand-subtle hover:bg-gray-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-md bg-brand-blue text-white text-xs font-semibold cursor-pointer">Create Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Issue Modal -->
+  <div id="createIssueModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#091E42]/50">
+    <div class="bg-white rounded-lg shadow-2xl border border-brand-border w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-brand-border bg-[#FAFBFC] flex items-center justify-between">
+        <h3 class="text-sm font-bold">Create Sprint Issue</h3>
+        <button onclick="closeModal('createIssueModal')" class="text-brand-subtle hover:text-brand-text cursor-pointer">✕</button>
+      </div>
+      <form id="createIssueForm" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Active Project</label>
+            <select id="ciProject" class="w-full border border-brand-border rounded-md px-2 py-1.5 text-xs bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Type</label>
+            <select id="ciType" class="w-full border border-brand-border rounded-md px-2 py-1.5 text-xs bg-white">
+              <option value="Story">Story</option>
+              <option value="Bug">Bug</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-brand-subtle mb-1">Summary *</label>
+          <input id="ciSummary" type="text" required placeholder="e.g. Add Apple Pay button to mini-cart" class="w-full border border-brand-border rounded-md px-3 py-1.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Sprint</label>
+            <select id="ciSprint" class="w-full border border-brand-border rounded-md px-2 py-1.5 text-xs bg-white">
+              <option value="Sprint 1">Sprint 1</option>
+              <option value="Sprint 2">Sprint 2</option>
+              <option value="Backlog">Backlog</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Priority</label>
+            <select id="ciPriority" class="w-full border border-brand-border rounded-md px-2 py-1.5 text-xs bg-white">
+              <option value="Highest">Highest</option>
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-brand-subtle mb-1">Points</label>
+            <input id="ciPoints" type="number" min="1" max="21" value="3" class="w-full border border-brand-border rounded-md px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-brand-border">
+          <button type="button" onclick="closeModal('createIssueModal')" class="px-3.5 py-1.5 rounded-md text-xs font-semibold text-brand-subtle hover:bg-gray-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-md bg-brand-blue text-white text-xs font-semibold cursor-pointer">Create Issue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-lg bg-[#172B4D] text-white text-xs sm:text-sm font-medium shadow-xl">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastText">Saved</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. UNIFIED LIVE STATE
+    // =========================================================================
+    const COLUMNS = ['To Do', 'In Progress', 'In Review', 'QA Testing', 'Ready for Release', 'Done'];
+    const ASSIGNEES = {
+      AK: { code: 'AK', name: 'Alex Kim', color: 'bg-indigo-600' },
+      JS: { code: 'JS', name: 'Jordan Smith', color: 'bg-emerald-600' },
+      MR: { code: 'MR', name: 'Maya Rivera', color: 'bg-blue-600' },
+      DL: { code: 'DL', name: 'Devon Lee', color: 'bg-amber-600' },
+      SP: { code: 'SP', name: 'Sam Patel', color: 'bg-purple-600' },
+      UN: { code: 'UN', name: 'Unassigned', color: 'bg-gray-300 text-gray-700' }
+    };
+
+    const PILLAR_COLORS = {
+      'CEO': 'bg-slate-900 text-white',
+      'Sales': 'bg-emerald-100 text-emerald-800',
+      'CTO': 'bg-indigo-100 text-indigo-800',
+      'Product Mgmt': 'bg-purple-100 text-purple-800',
+      'Marketing & Growth': 'bg-amber-100 text-amber-800',
+      'Operations & Fulfillment': 'bg-teal-100 text-teal-800',
+      'Finance': 'bg-rose-100 text-rose-800',
+      'People / HR': 'bg-cyan-100 text-cyan-800',
+      'Legal': 'bg-slate-200 text-slate-800',
+      'CCO': 'bg-sky-100 text-sky-800'
+    };
+
+    const state = {
+      view: 'roadmap', // default view
+      sprintSubView: 'dashboard', // 'board' | 'backlog' | 'dashboard'
+      sprintProjectFilter: 'all',
+      backlogTypeFilter: 'All',
+      urgentFilter: 'all', // 'all' | 'priority' | 'atrisk' | 'blocked'
+      teamAvailability: 85, // % effective capacity after PTO, ceremonies, and triage
+      roadmapScopeFilter: 'all',
+      roadmapPillarFilter: 'All',
+      roadmapComplexityFilter: 'All',
+      orgNodes: [
+        { id: 'ceo', parentId: null, title: 'Chief Executive Officer (CEO)', pillar: 'CEO', headcount: 1, collapsed: false, mandate: 'Company vision, capital allocation, executive alignment, and strategic partnerships.', kpis: ['GMV', 'Net Revenue', 'EBITDA'] },
+
+        { id: 'vp-sales', parentId: 'ceo', title: 'VP of Sales', pillar: 'Sales', headcount: 2, collapsed: false, mandate: 'Drive commercial revenue, manage key accounts, and own post-purchase customer care.', kpis: ['Revenue Target', 'NRR'] },
+        { id: 'acct-team', parentId: 'vp-sales', title: 'Account Team', pillar: 'Sales', headcount: 5, collapsed: false, mandate: 'Key accounts, brand partnerships, onboarding, and renewals.', kpis: ['Account Retention', 'NPS'] },
+        { id: 'cust-support', parentId: 'vp-sales', title: 'Customer Support', pillar: 'Sales', headcount: 10, collapsed: false, mandate: 'Order inquiries, returns/refunds, Tier 1–2 ticketing.', kpis: ['CSAT >= 90%', 'FRT < 2h'] },
+        { id: 'core-sales', parentId: 'vp-sales', title: 'Core Sales & BD', pillar: 'Sales', headcount: 4, collapsed: false, mandate: 'New revenue acquisition and B2B/wholesale deals.', kpis: ['New GMV', 'Win Rate'] },
+
+        { id: 'cto', parentId: 'ceo', title: 'CTO', pillar: 'CTO', headcount: 1, collapsed: false, mandate: 'Build and operate a fast, secure, and scalable online shopping platform.', kpis: ['Uptime 99.9%+', 'Page Speed'] },
+        { id: 'fe-eng', parentId: 'cto', title: 'Frontend & Mobile Eng', pillar: 'CTO', headcount: 6, collapsed: false, mandate: 'Storefront UI, cart, and responsive mobile web/app.', kpis: ['Core Web Vitals'] },
+        { id: 'be-eng', parentId: 'cto', title: 'Backend & Payments Eng', pillar: 'CTO', headcount: 7, collapsed: false, mandate: 'Catalog APIs, checkout, payment gateways, and order orchestration.', kpis: ['API Latency', 'Payment Success %'] },
+        { id: 'qa-eng', parentId: 'cto', title: 'QA & Release Eng', pillar: 'CTO', headcount: 4, collapsed: false, mandate: 'Automated testing, staging verification, and release gates.', kpis: ['Defect Escape Rate'] },
+        { id: 'devops-sec', parentId: 'cto', title: 'DevOps & Security', pillar: 'CTO', headcount: 3, collapsed: false, mandate: 'Cloud infrastructure, CI/CD, uptime, and PCI-DSS compliance.', kpis: ['MTTR', 'PCI Compliance'] },
+
+        { id: 'vp-prod', parentId: 'ceo', title: 'VP of Product Management', pillar: 'Product Mgmt', headcount: 1, collapsed: false, mandate: 'Own product roadmap, prioritize features, and optimize conversion funnel.', kpis: ['Conversion Rate', 'AOV'] },
+        { id: 'pms', parentId: 'vp-prod', title: 'Product Managers', pillar: 'Product Mgmt', headcount: 4, collapsed: false, mandate: 'Discovery, checkout conversion, and customer accounts.', kpis: ['Feature Adoption'] },
+        { id: 'ux-ui', parentId: 'vp-prod', title: 'UX / UI Design', pillar: 'Product Mgmt', headcount: 3, collapsed: false, mandate: 'Design system, prototyping, and usability research.', kpis: ['Task Completion'] },
+        { id: 'prod-ana', parentId: 'vp-prod', title: 'Product Analytics', pillar: 'Product Mgmt', headcount: 2, collapsed: false, mandate: 'Funnel metrics, A/B testing, and retention tracking.', kpis: ['Experiment Velocity'] },
+
+        { id: 'vp-mkt', parentId: 'ceo', title: 'VP of Marketing & Growth', pillar: 'Marketing & Growth', headcount: 1, collapsed: false, mandate: 'Acquire new shoppers profitably and maximize repeat purchase frequency.', kpis: ['CAC', 'ROAS >= 3.5x'] },
+        { id: 'perf-mkt', parentId: 'vp-mkt', title: 'Performance Marketing', pillar: 'Marketing & Growth', headcount: 3, collapsed: false, mandate: 'Paid search, paid social, and affiliate channels.', kpis: ['ROAS', 'Blended CAC'] },
+        { id: 'crm-mkt', parentId: 'vp-mkt', title: 'Retention & CRM', pillar: 'Marketing & Growth', headcount: 2, collapsed: false, mandate: 'Email/SMS triggers, loyalty, and cart recovery.', kpis: ['Cart Recovery >= 12%'] },
+        { id: 'brand-seo', parentId: 'vp-mkt', title: 'Brand, Content & SEO', pillar: 'Marketing & Growth', headcount: 3, collapsed: false, mandate: 'Organic search, merchandising copy, and creative.', kpis: ['Organic Traffic'] },
+
+        { id: 'vp-ops', parentId: 'ceo', title: 'VP of Operations & Fulfillment', pillar: 'Operations & Fulfillment', headcount: 1, collapsed: false, mandate: 'Keep catalog in stock and deliver orders accurately and fast.', kpis: ['On-Time Delivery', 'Cost/Order'] },
+        { id: 'inv-sc', parentId: 'vp-ops', title: 'Inventory & Supply Chain', pillar: 'Operations & Fulfillment', headcount: 3, collapsed: false, mandate: 'Demand forecasting, vendor procurement, stock levels.', kpis: ['In-Stock Rate'] },
+        { id: 'log-3pl', parentId: 'vp-ops', title: 'Logistics & 3PL Mgmt', pillar: 'Operations & Fulfillment', headcount: 4, collapsed: false, mandate: 'Warehousing, shipping carriers, and delivery SLAs.', kpis: ['On-Time Delivery'] },
+        { id: 'returns-ops', parentId: 'vp-ops', title: 'Returns & Reverse Logistics', pillar: 'Operations & Fulfillment', headcount: 3, collapsed: false, mandate: 'RMA processing, restocking, and quality inspection.', kpis: ['Return SLA < 48h'] },
+
+        { id: 'cfo', parentId: 'ceo', title: 'CFO / Finance', pillar: 'Finance', headcount: 1, collapsed: false, mandate: 'Protect cash flow, manage unit economics, tax compliance, and risk.', kpis: ['Gross Margin', 'Chargeback < 0.5%'] },
+        { id: 'fpa', parentId: 'cfo', title: 'FP&A & Unit Economics', pillar: 'Finance', headcount: 2, collapsed: false, mandate: 'Budgeting, margin analysis, and CAC/LTV modeling.', kpis: ['Forecast Accuracy'] },
+        { id: 'acct-tax', parentId: 'cfo', title: 'Accounting, Tax & Compliance', pillar: 'Finance', headcount: 3, collapsed: false, mandate: 'Sales tax/VAT nexus, payroll, and audit readiness.', kpis: ['Tax Compliance'] },
+        { id: 'fraud-risk', parentId: 'cfo', title: 'Fraud & Risk Mgmt', pillar: 'Finance', headcount: 2, collapsed: false, mandate: 'Chargeback mitigation and payment reconciliation.', kpis: ['Chargeback Rate'] },
+
+        { id: 'vp-hr', parentId: 'ceo', title: 'VP of People / HR', pillar: 'People / HR', headcount: 1, collapsed: false, mandate: 'Scale the organization with top talent and high retention.', kpis: ['Time to Hire', 'eNPS'] },
+        { id: 'talent-acq', parentId: 'vp-hr', title: 'Talent Acquisition', pillar: 'People / HR', headcount: 2, collapsed: false, mandate: 'Recruiting pipelines across tech, ops, and commercial.', kpis: ['Time to Fill'] },
+        { id: 'people-ops', parentId: 'vp-hr', title: 'People Ops & Culture', pillar: 'People / HR', headcount: 2, collapsed: false, mandate: 'Onboarding, compensation bands, and performance reviews.', kpis: ['Retention Rate'] }
+      ],
+
+      raciRows: [
+        { id: 'wf-1', name: 'New Feature Launch & Go-to-Market', roles: { CEO: 'I', Sales: 'C', CTO: 'R', 'Product Mgmt': 'A', 'Marketing & Growth': 'R', 'Operations & Fulfillment': 'I', Finance: 'I', 'People / HR': 'I' } },
+        { id: 'wf-2', name: 'P0/P1 Checkout or Payment Outage', roles: { CEO: 'I', Sales: 'C', CTO: 'A', 'Product Mgmt': 'C', 'Marketing & Growth': 'I', 'Operations & Fulfillment': 'I', Finance: 'C', 'People / HR': '-' } },
+        { id: 'wf-3', name: 'Promo Code & Pricing Campaign Approval', roles: { CEO: 'I', Sales: 'C', CTO: 'C', 'Product Mgmt': 'C', 'Marketing & Growth': 'A', 'Operations & Fulfillment': 'I', Finance: 'R', 'People / HR': '-' } },
+        { id: 'wf-4', name: 'Customer Escalation & Refund Exception', roles: { CEO: '-', Sales: 'A', CTO: 'I', 'Product Mgmt': 'I', 'Marketing & Growth': '-', 'Operations & Fulfillment': 'R', Finance: 'C', 'People / HR': '-' } },
+        { id: 'wf-5', name: '3PL Warehouse & Inventory Stockout', roles: { CEO: 'I', Sales: 'C', CTO: 'I', 'Product Mgmt': 'I', 'Marketing & Growth': 'C', 'Operations & Fulfillment': 'A', Finance: 'I', 'People / HR': '-' } },
+        { id: 'wf-6', name: 'PCI-DSS Security & Tax Compliance Audit', roles: { CEO: 'I', Sales: '-', CTO: 'R', 'Product Mgmt': 'I', 'Marketing & Growth': '-', 'Operations & Fulfillment': '-', Finance: 'A', 'People / HR': '-' } },
+        { id: 'wf-7', name: 'Quarterly Hiring & Headcount Plan', roles: { CEO: 'A', Sales: 'C', CTO: 'C', 'Product Mgmt': 'C', 'Marketing & Growth': 'C', 'Operations & Fulfillment': 'C', Finance: 'C', 'People / HR': 'R' } }
+      ],
+
+      projects: [
+        { id: 'PRJ-01', category: 'active', name: 'Checkout & Payments MVP (ECOM-2)', lead: 'CTO', supporting: ['Product Mgmt', 'Finance'], health: 'On Track', target: 'Jan 2027', kpi: 'Checkout conversion >= 68%', complexity: 'Very High', effortWeeks: 28, startMonth: 0, durationMonths: 2.0, dependsOn: [], notes: 'Guest checkout, Apple/Google Pay, promo engine, idempotency & PCI-DSS compliance.' },
+        { id: 'PRJ-02', category: 'active', name: 'Catalog Search & Faceted Discovery (ECOM-1)', lead: 'Product Mgmt', supporting: ['CTO', 'Marketing & Growth'], health: 'On Track', target: 'Jan 2027', kpi: 'Search-to-cart rate +15%', complexity: 'High', effortWeeks: 18, startMonth: 0, durationMonths: 1.8, dependsOn: [], notes: 'Multi-filter search, URL state persistence, mobile image optimization.' },
+        { id: 'PRJ-03', category: 'active', name: 'Self-Service Returns & RMA Portal', lead: 'Operations & Fulfillment', supporting: ['Sales', 'CTO'], health: 'At Risk', target: 'Feb 2027', kpi: 'Return processing < 48 hrs', complexity: 'High', effortWeeks: 22, startMonth: 0.5, durationMonths: 2.3, dependsOn: ['PRJ-01'], notes: 'Blocked on 3PL warehouse webhook documentation for automated restock confirmation.' },
+        { id: 'PRJ-04', category: 'active', name: 'Unified Customer Support & Escalation Desk', lead: 'Sales', supporting: ['CTO'], health: 'On Track', target: 'Jan 2027', kpi: 'FRT < 2 hrs; CSAT >= 90%', complexity: 'Medium', effortWeeks: 14, startMonth: 0, durationMonths: 1.7, dependsOn: [], notes: 'Order-linked ticketing CRM, live shipment lookup, automated Jira bug escalation.' },
+        { id: 'PRJ-05', category: 'active', name: 'Lifecycle CRM & Conversion Analytics', lead: 'Marketing & Growth', supporting: ['Product Mgmt'], health: 'On Track', target: 'Feb 2027', kpi: 'Cart recovery >= 12%; ROAS >= 3.5x', complexity: 'Medium', effortWeeks: 12, startMonth: 1.0, durationMonths: 1.8, dependsOn: ['PRJ-01'], notes: 'Abandoned cart email/SMS triggers and server-side purchase event tracking.' },
+        { id: 'PRJ-06', category: 'active', name: 'Automated Fraud & Sales Tax Engine', lead: 'Finance', supporting: ['CTO', 'Sales'], health: 'In Progress', target: 'Mar 2027', kpi: 'Chargeback rate < 0.5%', complexity: 'Very High', effortWeeks: 26, startMonth: 1.0, durationMonths: 2.8, dependsOn: ['PRJ-01'], notes: 'Real-time payment risk scoring, chargeback disputes, and US tax nexus.' },
+
+        { id: 'PIP-01', category: 'pipeline', name: 'B2B Wholesale & Key Account Portal', lead: 'Sales', supporting: ['Finance', 'CTO'], health: 'Business Case', target: 'Q2 2027', kpi: 'B2B revenue +25%', complexity: 'High', effortWeeks: 24, startMonth: 4.0, durationMonths: 2.6, dependsOn: ['PRJ-06'], notes: 'Dedicated portal for bulk buyers with tiered volume pricing and Net-30 invoicing.' },
+        { id: 'PIP-02', category: 'pipeline', name: 'Native Mobile App (iOS & Android)', lead: 'Product Mgmt', supporting: ['CTO', 'Marketing & Growth'], health: 'Discovery', target: 'Q2 2027', kpi: 'Mobile repeat rate +30%', complexity: 'Very High', effortWeeks: 36, startMonth: 4.0, durationMonths: 3.5, dependsOn: ['PRJ-01', 'PRJ-02'], notes: 'Biometric 1-tap checkout and push notifications for order tracking.' },
+        { id: 'PIP-03', category: 'pipeline', name: 'AI Personalization & Loyalty Rewards', lead: 'Marketing & Growth', supporting: ['Product Mgmt', 'CTO'], health: 'Scoped / Unfunded', target: 'Q3 2027', kpi: 'AOV +12%', complexity: 'High', effortWeeks: 22, startMonth: 7.0, durationMonths: 2.8, dependsOn: ['PRJ-05'], notes: 'Points-based VIP tiers paired with ML-driven product recommendations.' }
+      ],
+
+      issues: [
+        // PRJ-01
+        { key: 'ECOM-102', projectId: 'PRJ-01', type: 'Story', status: 'Done', priority: 'High', storyPoints: 3, assignee: 'JS', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Add, update, and remove items in the shopping cart' },
+        { key: 'ECOM-103', projectId: 'PRJ-01', type: 'Story', status: 'In Review', priority: 'Highest', storyPoints: 8, assignee: 'MR', sprint: 'Sprint 1', blocked: true, blockedReason: 'Waiting on 2nd Tech Lead PCI approval', summary: 'Guest checkout with credit card & digital wallet' },
+        { key: 'ECOM-104', projectId: 'PRJ-01', type: 'Story', status: 'To Do', priority: 'Medium', storyPoints: 3, assignee: 'AK', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Apply promo codes and view itemized discount breakdown' },
+        { key: 'ECOM-201', projectId: 'PRJ-01', type: 'Bug', status: 'In Progress', priority: 'Highest', storyPoints: 3, assignee: 'MR', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Cart total miscalculates after item removal with promo' },
+        { key: 'ECOM-203', projectId: 'PRJ-01', type: 'Bug', status: 'QA Testing', priority: 'Highest', storyPoints: 5, assignee: 'JS', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Double-click on Place Order creates duplicate orders' },
+
+        // PRJ-02
+        { key: 'ECOM-101', projectId: 'PRJ-02', type: 'Story', status: 'In Progress', priority: 'High', storyPoints: 5, assignee: 'AK', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Filter products by category, price range, and rating' },
+        { key: 'ECOM-105', projectId: 'PRJ-02', type: 'Story', status: 'Ready for Release', priority: 'Medium', storyPoints: 5, assignee: 'DL', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Order history & shipment tracking links' },
+        { key: 'ECOM-202', projectId: 'PRJ-02', type: 'Bug', status: 'To Do', priority: 'Medium', storyPoints: 2, assignee: 'UN', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Product thumbnails fail to load on mobile Safari' },
+        { key: 'ECOM-204', projectId: 'PRJ-02', type: 'Bug', status: 'QA Testing', priority: 'High', storyPoints: 3, assignee: 'DL', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Out-of-stock sizes selectable on PDP' },
+
+        // PRJ-03
+        { key: 'RMA-301', projectId: 'PRJ-03', type: 'Story', status: 'In Progress', priority: 'Highest', storyPoints: 8, assignee: 'DL', sprint: 'Sprint 1', blocked: true, blockedReason: 'Blocked on 3PL warehouse webhook docs', summary: 'Sync 3PL warehouse restock webhook for automated RMA' },
+        { key: 'RMA-302', projectId: 'PRJ-03', type: 'Story', status: 'In Review', priority: 'High', storyPoints: 5, assignee: 'SP', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Generate prepaid return shipping labels via carrier API' },
+        { key: 'RMA-303', projectId: 'PRJ-03', type: 'Story', status: 'To Do', priority: 'Medium', storyPoints: 5, assignee: 'UN', sprint: 'Sprint 2', blocked: false, blockedReason: '', summary: 'Instant store-credit refund on carrier drop-off scan' },
+
+        // PRJ-04
+        { key: 'SUP-401', projectId: 'PRJ-04', type: 'Story', status: 'Done', priority: 'High', storyPoints: 5, assignee: 'SP', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Link order history & live tracking inside Support CRM' },
+        { key: 'SUP-402', projectId: 'PRJ-04', type: 'Story', status: 'In Review', priority: 'High', storyPoints: 3, assignee: 'JS', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'One-click escalate support ticket to Jira Bug' },
+        { key: 'SUP-403', projectId: 'PRJ-04', type: 'Story', status: 'QA Testing', priority: 'Medium', storyPoints: 3, assignee: 'SP', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'SLA timer alerts for First Response Time < 2 hours' },
+
+        // PRJ-05
+        { key: 'MKT-501', projectId: 'PRJ-05', type: 'Story', status: 'In Progress', priority: 'High', storyPoints: 5, assignee: 'AK', sprint: 'Sprint 1', blocked: true, blockedReason: 'Depends on PRJ-01 begin_checkout staging event', summary: 'Trigger abandoned cart email & SMS after 1 hour' },
+        { key: 'MKT-502', projectId: 'PRJ-05', type: 'Story', status: 'Ready for Release', priority: 'High', storyPoints: 3, assignee: 'MR', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Server-side purchase conversion tracking (Meta/Google)' },
+        { key: 'MKT-503', projectId: 'PRJ-05', type: 'Story', status: 'To Do', priority: 'Medium', storyPoints: 3, assignee: 'UN', sprint: 'Backlog', blocked: false, blockedReason: '', summary: 'Post-purchase review request drip campaign' },
+
+        // PRJ-06
+        { key: 'FIN-601', projectId: 'PRJ-06', type: 'Story', status: 'In Progress', priority: 'Highest', storyPoints: 8, assignee: 'MR', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Integrate real-time payment risk scoring at checkout' },
+        { key: 'FIN-602', projectId: 'PRJ-06', type: 'Story', status: 'To Do', priority: 'High', storyPoints: 5, assignee: 'DL', sprint: 'Sprint 2', blocked: false, blockedReason: '', summary: 'Automated multi-state US sales tax nexus API' },
+        { key: 'FIN-603', projectId: 'PRJ-06', type: 'Story', status: 'In Review', priority: 'Medium', storyPoints: 3, assignee: 'SP', sprint: 'Sprint 1', blocked: false, blockedReason: '', summary: 'Chargeback dispute evidence packet auto-generator' }
+      ]
+    };
+
+    let activeRoleId = null;
+    let activeProjectId = null;
+    let activeIssueKey = null;
+    let draggedIssueKey = null;
+    let statusChart = null;
+    let progressChart = null;
+    let seqRole = 200;
+    let seqWf = 20;
+    let seqPrj = 7;
+    let seqPip = 4;
+
+    // =========================================================================
+    // 2. SHARED HELPERS & LIVE COMPUTATIONS
+    // =========================================================================
+    function getActiveExecutivePillars() {
+      // CEO + all direct reports to CEO
+      const directPillars = state.orgNodes.filter(n => n.parentId === 'ceo').map(n => n.pillar);
+      return ['CEO', ...Array.from(new Set(directPillars))];
+    }
+
+    function getProjectCompletion(projectId) {
+      const linked = state.issues.filter(i => i.projectId === projectId);
+      const totalPts = linked.reduce((s, i) => s + (i.storyPoints || 0), 0);
+      const donePts = linked.filter(i => i.status === 'Done').reduce((s, i) => s + (i.storyPoints || 0), 0);
+      const pct = totalPts > 0 ? Math.round((donePts / totalPts) * 100) : 0;
+      const openBugs = linked.filter(i => i.type === 'Bug' && i.status !== 'Done').length;
+      return { totalPts, donePts, pct, openBugs, count: linked.length };
+    }
+
+    function getHealthBadge(health) {
+      const map = {
+        'On Track': 'bg-brand-greenBg text-brand-greenText border-emerald-200',
+        'In Progress': 'bg-brand-blueLight text-brand-blue border-blue-200',
+        'At Risk': 'bg-brand-redBg text-brand-redText border-red-200',
+        'Business Case': 'bg-brand-yellowBg text-brand-yellowText border-amber-200',
+        'Discovery': 'bg-sky-50 text-sky-700 border-sky-200',
+        'Scoped / Unfunded': 'bg-[#EBECF0] text-brand-subtle border-brand-border'
+      };
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap ${map[health] || 'bg-gray-100 text-gray-700'}">${health}</span>`;
+    }
+
+    function getTypeIcon(type) {
+      return type === 'Bug'
+        ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded bg-[#E5493A] text-white text-[10px] font-bold shrink-0" title="Bug">●</span>`
+        : `<span class="inline-flex items-center justify-center w-4 h-4 rounded bg-[#63BA3C] text-white text-[10px] font-bold shrink-0" title="Story">■</span>`;
+    }
+
+    function getPriorityBadge(p) {
+      const map = { Highest: 'text-[#DE350B] font-extrabold', High: 'text-[#DE350B] font-bold', Medium: 'text-[#FF991F] font-bold', Low: 'text-[#0065FF] font-semibold' };
+      const sym = { Highest: '▲▲', High: '▲', Medium: '=', Low: '▼' };
+      return `<span class="text-[11px] ${map[p] || ''}" title="Priority: ${p}">${sym[p] || '='}</span>`;
+    }
+
+    function getAvatar(code) {
+      const a = ASSIGNEES[code] || ASSIGNEES.UN;
+      if (code === 'UN') return `<span class="w-6 h-6 rounded-full bg-gray-200 text-gray-500 text-[10px] font-bold inline-flex items-center justify-center shrink-0" title="Unassigned">?</span>`;
+      return `<span class="w-6 h-6 rounded-full ${a.color} text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0" title="${a.name}">${a.code}</span>`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2400);
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 3. VIEW ROUTING & MASTER RENDER
+    // =========================================================================
+    function getHashView() {
+      const h = (window.location.hash || '').replace('#', '').trim();
+      return ['org', 'governance', 'portfolio', 'roadmap', 'sprints'].includes(h) ? h : 'roadmap';
+    }
+
+    function switchView(view) {
+      state.view = view;
+      if (window.location.hash !== `#${view}`) window.location.hash = `#${view}`;
+      renderAll();
+    }
+
+    window.addEventListener('hashchange', () => {
+      const v = getHashView();
+      if (v !== state.view) {
+        state.view = v;
+        renderAll();
+      }
+    });
+
+    function renderAll() {
+      // Update Global Quick Stats Pill
+      const totalHc = state.orgNodes.reduce((s, n) => s + (parseInt(n.headcount, 10) || 0), 0);
+      const activeProjs = state.projects.filter(p => p.category === 'active');
+      const s1Issues = state.issues.filter(i => i.sprint === 'Sprint 1');
+      const s1TotalPts = s1Issues.reduce((s, i) => s + (i.storyPoints || 0), 0);
+      const s1DonePts = s1Issues.filter(i => i.status === 'Done').reduce((s, i) => s + (i.storyPoints || 0), 0);
+      const s1Pct = s1TotalPts > 0 ? Math.round((s1DonePts / s1TotalPts) * 100) : 0;
+
+      document.getElementById('globalHeadcount').textContent = totalHc;
+      document.getElementById('globalActiveProjects').textContent = activeProjs.length;
+      document.getElementById('globalSprintPct').textContent = `${s1Pct}%`;
+
+      // Toggle active view visibility & segmented button styles
+      ['org', 'governance', 'portfolio', 'roadmap', 'sprints'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`toggle-${v}`);
+        const isActive = state.view === v;
+        el.classList.toggle('hidden', !isActive);
+        if (v === 'sprints') el.classList.toggle('flex', isActive);
+
+        btn.className = isActive
+          ? 'view-toggle-btn px-3 sm:px-4 py-1.5 rounded-md text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer bg-white text-brand-blue shadow-xs'
+          : 'view-toggle-btn px-3 sm:px-4 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-all whitespace-nowrap cursor-pointer text-brand-subtle hover:text-brand-text';
+      });
+
+      if (state.view === 'org') renderOrgView();
+      if (state.view === 'governance') renderGovernanceView();
+      if (state.view === 'portfolio') renderPortfolioView();
+      if (state.view === 'roadmap') renderRoadmapView();
+      if (state.view === 'sprints') renderSprintsView();
+    }
+
+    // =========================================================================
+    // 4. VIEW 1: ORGANIZATION (#org)
+    // =========================================================================
+    function renderOrgView() {
+      const totalHc = state.orgNodes.reduce((s, n) => s + (parseInt(n.headcount, 10) || 0), 0);
+      document.getElementById('orgHeadcountBadge').textContent = totalHc;
+
+      document.getElementById('btnModularLegal').classList.toggle('hidden', state.orgNodes.some(n => n.id === 'legal-gc'));
+      document.getElementById('btnModularCco').classList.toggle('hidden', state.orgNodes.some(n => n.id === 'cco'));
+
+      const ceo = state.orgNodes.find(n => n.parentId === null);
+      const execs = state.orgNodes.filter(n => n.parentId === 'ceo');
+      const container = document.getElementById('orgChartContainer');
+
+      const ceoHtml = ceo ? `
+        <div class="flex justify-center">
+          <div onclick="openRoleDrawer('${ceo.id}')" class="w-full max-w-sm bg-white rounded-xl border-2 border-slate-800 hover:border-brand-blue shadow-sm hover:shadow-md transition-all p-4 cursor-pointer">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-900 text-white">Executive</span>
+              <span class="px-2 py-0.5 rounded bg-[#F4F5F7] text-xs font-bold text-brand-text">${ceo.headcount} HC</span>
+            </div>
+            <div class="text-base font-extrabold text-brand-text">${ceo.title}</div>
+            <p class="text-xs text-brand-subtle mt-1">${ceo.mandate}</p>
+          </div>
+        </div>
+      ` : '';
+
+      const execCardsHtml = execs.map(exec => {
+        const subteams = state.orgNodes.filter(n => n.parentId === exec.id);
+        const pillarTotalHc = exec.headcount + subteams.reduce((s, t) => s + (parseInt(t.headcount, 10) || 0), 0);
+        const linkedProjects = state.projects.filter(p => p.category === 'active' && (p.lead === exec.pillar || (p.supporting || []).includes(exec.pillar)));
+        const badgeCls = PILLAR_COLORS[exec.pillar] || 'bg-gray-100 text-gray-800';
+
+        return `
+          <div class="bg-white rounded-xl border border-brand-border shadow-xs flex flex-col overflow-hidden">
+            <!-- Executive Header Card -->
+            <div onclick="openRoleDrawer('${exec.id}')" class="p-4 hover:bg-[#FAFBFC] transition-colors cursor-pointer border-b border-gray-100">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeCls}">${exec.pillar}</span>
+                <span class="text-[11px] font-bold text-brand-subtle" title="Pillar Total Headcount">${pillarTotalHc} HC total</span>
+              </div>
+              <div class="text-sm font-bold text-brand-text">${exec.title}</div>
+              ${linkedProjects.length > 0 ? `
+                <div class="mt-2.5 flex flex-wrap gap-1.5">
+                  ${linkedProjects.map(p => `
+                    <button type="button" onclick="event.stopPropagation(); jumpToProjectSprint('${p.id}')" class="px-2 py-0.5 rounded bg-brand-blueLight hover:bg-blue-200 text-brand-blue text-[10px] font-bold transition-colors cursor-pointer" title="Open ${p.name} Sprint Board">
+                      ${p.id} →
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Sub-teams Toggle & List -->
+            <div class="px-4 py-2 bg-[#FAFBFC] flex items-center justify-between text-[11px] font-semibold text-brand-subtle border-b border-gray-100">
+              <span>Direct Reports (${subteams.length})</span>
+              ${subteams.length > 0 ? `<button onclick="toggleExecCollapse('${exec.id}')" class="text-brand-blue hover:underline cursor-pointer">${exec.collapsed ? 'Expand' : 'Collapse'}</button>` : ''}
+            </div>
+            <div class="${exec.collapsed ? 'hidden' : 'block'} p-3 space-y-2 flex-1 bg-white">
+              ${subteams.length === 0 ? `<div class="text-xs text-brand-subtle italic py-2 text-center">No sub-teams yet</div>` : subteams.map(st => `
+                <div onclick="openRoleDrawer('${st.id}')" class="p-2.5 rounded-lg border border-brand-border hover:border-brand-blue hover:bg-[#F4F5F7]/60 transition-all cursor-pointer flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-brand-text truncate">${st.title}</div>
+                    <div class="text-[11px] text-brand-subtle truncate">${st.mandate}</div>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded bg-[#EBECF0] text-[10px] font-bold text-brand-text shrink-0">${st.headcount} HC</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `${ceoHtml}<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">${execCardsHtml}</div>`;
+    }
+
+    function toggleExecCollapse(id) {
+      const n = state.orgNodes.find(x => x.id === id);
+      if (n) { n.collapsed = !n.collapsed; renderOrgView(); }
+    }
+
+    function toggleAllOrgSubteams(collapsed) {
+      state.orgNodes.filter(n => n.parentId === 'ceo').forEach(n => n.collapsed = collapsed);
+      renderOrgView();
+    }
+
+    function activateModularRole(type) {
+      if (type === 'legal' && !state.orgNodes.some(n => n.id === 'legal-gc')) {
+        state.orgNodes.push({ id: 'legal-gc', parentId: 'ceo', title: 'General Counsel / Legal', pillar: 'Legal', headcount: 2, collapsed: false, mandate: 'Privacy compliance, vendor contracts, IP, and regulatory governance.', kpis: ['Contract Turnaround'] });
+        showToast('Added General Counsel / Legal under CEO');
+        renderAll();
+      } else if (type === 'cco' && !state.orgNodes.some(n => n.id === 'cco')) {
+        state.orgNodes.push({ id: 'cco', parentId: 'ceo', title: 'Chief Customer Officer (CCO)', pillar: 'CCO', headcount: 1, collapsed: false, mandate: 'End-to-end post-purchase customer experience, retention, and support.', kpis: ['CSAT', 'NPS', 'NRR'] });
+        showToast('Added Chief Customer Officer (CCO) under CEO');
+        renderAll();
+        openRoleDrawer('cco');
+      }
+    }
+
+    function spinOutToCco() {
+      const acct = state.orgNodes.find(n => n.id === 'acct-team');
+      const supp = state.orgNodes.find(n => n.id === 'cust-support');
+      if (acct) { acct.parentId = 'cco'; acct.pillar = 'CCO'; }
+      if (supp) { supp.parentId = 'cco'; supp.pillar = 'CCO'; }
+      document.getElementById('ccoSpinOutBox').classList.add('hidden');
+      renderAll();
+      showToast('Spun out Account Team & Customer Support under CCO');
+    }
+
+    function getDescendantIds(id) {
+      const set = new Set();
+      (function walk(curr) {
+        state.orgNodes.filter(n => n.parentId === curr).forEach(c => { set.add(c.id); walk(c.id); });
+      })(id);
+      return set;
+    }
+
+    function openRoleDrawer(id) {
+      const node = state.orgNodes.find(n => n.id === id);
+      if (!node) return;
+      activeRoleId = id;
+
+      const badge = document.getElementById('rdPillarBadge');
+      badge.textContent = node.pillar;
+      badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${PILLAR_COLORS[node.pillar] || 'bg-gray-100 text-gray-800'}`;
+
+      document.getElementById('rdTitle').value = node.title;
+      document.getElementById('rdHeadcount').value = node.headcount;
+      document.getElementById('rdMandate').value = node.mandate || '';
+      document.getElementById('rdKpis').value = (node.kpis || []).join(', ');
+
+      const isRoot = node.parentId === null;
+      document.getElementById('rdParentWrap').classList.toggle('hidden', isRoot);
+      document.getElementById('rdDeleteBtn').classList.toggle('hidden', isRoot);
+
+      if (!isRoot) {
+        const excluded = getDescendantIds(id);
+        excluded.add(id);
+        document.getElementById('rdParent').innerHTML = state.orgNodes
+          .filter(n => !excluded.has(n.id))
+          .map(p => `<option value="${p.id}" ${p.id === node.parentId ? 'selected' : ''}>${p.title}</option>`).join('');
+      }
+
+      const acct = state.orgNodes.find(n => n.id === 'acct-team');
+      const supp = state.orgNodes.find(n => n.id === 'cust-support');
+      const showSpin = id === 'cco' && ((acct && acct.parentId !== 'cco') || (supp && supp.parentId !== 'cco'));
+      document.getElementById('ccoSpinOutBox').classList.toggle('hidden', !showSpin);
+
+      const overlay = document.getElementById('roleDrawerOverlay');
+      overlay.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        document.getElementById('roleDrawerBackdrop').classList.remove('opacity-0');
+        document.getElementById('roleDrawerPanel').classList.remove('translate-x-full');
+      });
+    }
+
+    function closeRoleDrawer() {
+      document.getElementById('roleDrawerBackdrop').classList.add('opacity-0');
+      document.getElementById('roleDrawerPanel').classList.add('translate-x-full');
+      setTimeout(() => { document.getElementById('roleDrawerOverlay').classList.add('hidden'); activeRoleId = null; }, 220);
+    }
+
+    function saveRoleDrawer() {
+      const node = state.orgNodes.find(n => n.id === activeRoleId);
+      if (!node) return;
+      const title = document.getElementById('rdTitle').value.trim();
+      if (!title) return;
+      node.title = title;
+      node.headcount = Math.max(1, parseInt(document.getElementById('rdHeadcount').value, 10) || 1);
+      node.mandate = document.getElementById('rdMandate').value.trim();
+      const kpiRaw = document.getElementById('rdKpis').value.trim();
+      node.kpis = kpiRaw ? kpiRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+      if (node.parentId !== null) node.parentId = document.getElementById('rdParent').value;
+      closeRoleDrawer();
+      renderAll();
+      showToast(`Updated ${node.title}`);
+    }
+
+    function deleteCurrentRole() {
+      if (!activeRoleId || activeRoleId === 'ceo') return;
+      const toRemove = getDescendantIds(activeRoleId);
+      toRemove.add(activeRoleId);
+      state.orgNodes = state.orgNodes.filter(n => !toRemove.has(n.id));
+      closeRoleDrawer();
+      renderAll();
+      showToast('Removed role from Organization');
+    }
+
+    function openAddRoleModal(defaultParent = 'ceo') {
+      if (activeRoleId) closeRoleDrawer();
+      document.getElementById('arParent').innerHTML = state.orgNodes
+        .map(n => `<option value="${n.id}" ${n.id === defaultParent ? 'selected' : ''}>${n.title}</option>`).join('');
+      const m = document.getElementById('addRoleModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      document.getElementById('arTitle').focus();
+    }
+
+    document.getElementById('addRoleForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('arTitle').value.trim();
+      const parentId = document.getElementById('arParent').value;
+      const headcount = Math.max(1, parseInt(document.getElementById('arHeadcount').value, 10) || 1);
+      const mandate = document.getElementById('arMandate').value.trim() || 'Team mandate defined during onboarding.';
+      if (!title) return;
+      const parent = state.orgNodes.find(n => n.id === parentId);
+      const pillar = (parent && parent.pillar !== 'CEO') ? parent.pillar : title;
+      state.orgNodes.push({ id: `role-${seqRole++}`, parentId, title, pillar, headcount, collapsed: false, mandate, kpis: [] });
+      closeModal('addRoleModal');
+      e.target.reset();
+      renderAll();
+      showToast(`Added "${title}"`);
+    });
+
+    // =========================================================================
+    // 5. VIEW 2: GOVERNANCE / RACI (#governance)
+    // =========================================================================
+    const RACI_CYCLE = ['R', 'A', 'C', 'I', '-'];
+    const RACI_STYLES = {
+      R: 'bg-brand-blueLight text-brand-blue border-blue-300',
+      A: 'bg-brand-redBg text-brand-redText border-red-300',
+      C: 'bg-brand-yellowBg text-brand-yellowText border-amber-300',
+      I: 'bg-[#EBECF0] text-brand-subtle border-brand-border',
+      '-': 'bg-white text-gray-300 border-gray-200 hover:text-gray-500'
+    };
+
+    function renderGovernanceView() {
+      const pillars = getActiveExecutivePillars();
+      document.getElementById('raciTableHead').innerHTML = `
+        <tr class="bg-[#FAFBFC] border-b border-brand-border text-[11px] font-bold uppercase tracking-wider text-brand-subtle">
+          <th class="py-3.5 pl-5 pr-4 min-w-[260px]">Governance Workflow</th>
+          ${pillars.map(p => `<th class="py-3.5 px-2 text-center whitespace-nowrap">${p}</th>`).join('')}
+          <th class="py-3.5 px-3 text-center">Check</th>
+          <th class="py-3.5 pr-4 pl-2 w-10"></th>
+        </tr>
+      `;
+
+      document.getElementById('raciTableBody').innerHTML = state.raciRows.map(row => {
+        const aCount = pillars.filter(p => (row.roles[p] || '-') === 'A').length;
+        const warnHtml = aCount === 1
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-greenBg text-brand-greenText">Valid</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-yellowBg text-brand-yellowText" title="Each workflow should have exactly 1 Accountable (A) owner">${aCount === 0 ? 'Missing A' : `${aCount} A's`}</span>`;
+
+        return `
+          <tr class="hover:bg-[#FAFBFC]">
+            <td class="py-3 pl-5 pr-4 font-semibold text-brand-text">${row.name}</td>
+            ${pillars.map(p => {
+              const val = row.roles[p] || '-';
+              return `
+                <td class="py-2.5 px-2 text-center">
+                  <button onclick="cycleRaci('${row.id}', '${p}')" class="w-9 h-9 rounded-md border text-xs font-extrabold transition-all cursor-pointer ${RACI_STYLES[val]}">${val}</button>
+                </td>
+              `;
+            }).join('')}
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">${warnHtml}</td>
+            <td class="py-2.5 pr-4 pl-2 text-center">
+              <button onclick="deleteWorkflow('${row.id}')" class="text-gray-300 hover:text-brand-redText cursor-pointer" title="Delete workflow">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function cycleRaci(rowId, pillar) {
+      const row = state.raciRows.find(r => r.id === rowId);
+      if (!row) return;
+      const curr = row.roles[pillar] || '-';
+      row.roles[pillar] = RACI_CYCLE[(RACI_CYCLE.indexOf(curr) + 1) % RACI_CYCLE.length];
+      renderGovernanceView();
+    }
+
+    function deleteWorkflow(rowId) {
+      state.raciRows = state.raciRows.filter(r => r.id !== rowId);
+      renderGovernanceView();
+      showToast('Deleted workflow');
+    }
+
+    function openAddWorkflowModal() {
+      const m = document.getElementById('addWorkflowModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      document.getElementById('awName').focus();
+    }
+
+    document.getElementById('addWorkflowForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('awName').value.trim();
+      if (!name) return;
+      state.raciRows.push({ id: `wf-${seqWf++}`, name, roles: {} });
+      closeModal('addWorkflowModal');
+      e.target.reset();
+      renderGovernanceView();
+      showToast(`Added workflow "${name}"`);
+    });
+
+    // =========================================================================
+    // 6. VIEW 3: PORTFOLIO (#portfolio)
+    // =========================================================================
+    function renderPortfolioView() {
+      // Populate Pillar filter options dynamically
+      const pillars = getActiveExecutivePillars();
+      const pillarSel = document.getElementById('portfolioPillarFilter');
+      const prevPillar = pillarSel.value || 'All';
+      pillarSel.innerHTML = `<option value="All">All Executive Pillars</option>` + pillars.map(p => `<option value="${p}" ${p === prevPillar ? 'selected' : ''}>${p}</option>`).join('');
+
+      const q = document.getElementById('portfolioSearch').value.trim().toLowerCase();
+      const pFilter = pillarSel.value;
+      const hFilter = document.getElementById('portfolioHealthFilter').value;
+
+      const allActive = state.projects.filter(p => p.category === 'active');
+      const allPipeline = state.projects.filter(p => p.category === 'pipeline');
+
+      // KPIs
+      const atRisk = allActive.filter(p => p.health === 'At Risk').length;
+      const avgComp = allActive.length > 0
+        ? Math.round(allActive.reduce((s, p) => s + getProjectCompletion(p.id).pct, 0) / allActive.length)
+        : 0;
+
+      document.getElementById('kpiActiveCount').textContent = allActive.length;
+      document.getElementById('kpiPipelineCount').textContent = allPipeline.length;
+      document.getElementById('kpiAtRiskCount').textContent = atRisk;
+      document.getElementById('kpiAvgCompletion').textContent = `${avgComp}%`;
+
+      const match = (p) => {
+        if (pFilter !== 'All' && p.lead !== pFilter && !(p.supporting || []).includes(pFilter)) return false;
+        if (hFilter !== 'All' && p.health !== hFilter) return false;
+        if (q) {
+          const hay = `${p.id} ${p.name} ${p.lead} ${(p.supporting || []).join(' ')} ${p.kpi} ${p.notes}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      };
+
+      const filteredActive = allActive.filter(match);
+      const filteredPipeline = allPipeline.filter(match);
+      document.getElementById('activeProjectsBadge').textContent = filteredActive.length;
+      document.getElementById('pipelineProjectsBadge').textContent = filteredPipeline.length;
+
+      // Active Projects Grid
+      document.getElementById('activeProjectsGrid').innerHTML = filteredActive.length === 0
+        ? `<div class="col-span-full bg-white rounded-lg border border-brand-border p-8 text-center text-sm text-brand-subtle">No active projects match your filters.</div>`
+        : filteredActive.map(p => {
+            const stats = getProjectCompletion(p.id);
+            const barColor = p.health === 'At Risk' ? 'bg-[#DE350B]' : (p.health === 'In Progress' ? 'bg-brand-blue' : 'bg-[#00875A]');
+            return `
+              <article onclick="openProjectDrawer('${p.id}')" class="bg-white rounded-lg border border-brand-border hover:border-brand-blue hover:shadow-md transition-all p-5 flex flex-col justify-between cursor-pointer">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <span class="px-2 py-0.5 rounded bg-[#F4F5F7] border border-brand-border text-xs font-bold text-brand-text">${p.id}</span>
+                    ${getHealthBadge(p.health)}
+                  </div>
+                  <h3 class="text-sm sm:text-base font-bold text-brand-text leading-snug mb-2">${p.name}</h3>
+                  <div class="flex flex-wrap gap-1.5 text-[11px] mb-3">
+                    <span class="px-2 py-0.5 rounded bg-brand-blueLight text-brand-blue font-semibold">Lead: ${p.lead}</span>
+                    ${(p.supporting || []).map(s => `<span class="px-2 py-0.5 rounded bg-[#F4F5F7] text-brand-subtle">${s}</span>`).join('')}
+                  </div>
+                  <p class="text-xs text-brand-subtle leading-relaxed mb-3">${p.notes || ''}</p>
+                </div>
+
+                <div class="pt-3 border-t border-gray-100 space-y-2.5">
+                  <div>
+                    <div class="flex items-center justify-between text-xs mb-1">
+                      <span class="text-brand-subtle">Sprint Progress (${stats.donePts}/${stats.totalPts} pts)</span>
+                      <span class="font-bold text-brand-text">${stats.pct}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-[#EBECF0] rounded-full overflow-hidden">
+                      <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${stats.pct}%"></div>
+                    </div>
+                  </div>
+                  <div class="text-[11px] text-brand-subtle truncate"><strong class="text-brand-text">KPI:</strong> ${p.kpi} · <strong>${p.target}</strong></div>
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-[11px] font-semibold ${stats.openBugs > 0 ? 'text-brand-redText' : 'text-brand-subtle'}">${stats.openBugs} Open ${stats.openBugs === 1 ? 'Bug' : 'Bugs'}</span>
+                    <button type="button" onclick="event.stopPropagation(); jumpToProjectSprint('${p.id}')" class="px-3 py-1 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs font-semibold transition-colors cursor-pointer">
+                      View Sprint Board →
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+
+      // Pipeline Projects Grid
+      document.getElementById('pipelineProjectsGrid').innerHTML = filteredPipeline.length === 0
+        ? `<div class="col-span-full bg-white rounded-lg border border-brand-border p-8 text-center text-sm text-brand-subtle">No pipeline projects match your filters.</div>`
+        : filteredPipeline.map(p => `
+            <article onclick="openProjectDrawer('${p.id}')" class="bg-white rounded-lg border border-dashed border-gray-300 hover:border-brand-blue hover:shadow-md transition-all p-5 flex flex-col justify-between cursor-pointer">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <span class="px-2 py-0.5 rounded bg-[#F4F5F7] text-brand-subtle text-xs font-bold">${p.id}</span>
+                  ${getHealthBadge(p.health)}
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-brand-text leading-snug mb-2">${p.name}</h3>
+                <div class="text-[11px] mb-2.5">
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-white font-semibold">Sponsor: ${p.lead}</span>
+                </div>
+                <p class="text-xs text-brand-subtle leading-relaxed mb-4">${p.notes || ''}</p>
+              </div>
+              <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                <span class="text-xs text-brand-subtle">Target: <strong class="text-brand-text">${p.target}</strong></span>
+                <button type="button" onclick="event.stopPropagation(); promotePipeline('${p.id}')" class="px-3 py-1.5 rounded-md bg-brand-blue hover:bg-brand-blueHover text-white text-xs font-semibold cursor-pointer">
+                  Promote to Active
+                </button>
+              </div>
+            </article>
+          `).join('');
+
+      // Portfolio Load Summary Table
+      document.getElementById('portfolioLoadBody').innerHTML = pillars.map(pil => {
+        const aLead = allActive.filter(p => p.lead === pil).length;
+        const aSup = allActive.filter(p => (p.supporting || []).includes(pil)).length;
+        const pSpon = allPipeline.filter(p => p.lead === pil).length;
+        return `
+          <tr class="hover:bg-[#FAFBFC]">
+            <td class="py-2.5 pl-5 pr-4 font-semibold text-brand-text">${pil}</td>
+            <td class="py-2.5 px-4 text-center"><span class="${aLead ? 'px-2 py-0.5 rounded-full bg-brand-blueLight text-brand-blue font-bold' : 'text-gray-300'}">${aLead}</span></td>
+            <td class="py-2.5 px-4 text-center"><span class="${aSup ? 'px-2 py-0.5 rounded-full bg-[#EBECF0] text-brand-text font-semibold' : 'text-gray-300'}">${aSup}</span></td>
+            <td class="py-2.5 px-4 text-center"><span class="${pSpon ? 'px-2 py-0.5 rounded-full bg-brand-yellowBg text-brand-yellowText font-semibold' : 'text-gray-300'}">${pSpon}</span></td>
+            <td class="py-2.5 pl-4 pr-5 text-center font-bold text-brand-text">${aLead + aSup + pSpon}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function jumpToProjectSprint(projectId) {
+      state.sprintProjectFilter = projectId;
+      state.sprintSubView = 'board';
+      switchView('sprints');
+    }
+
+    function promotePipeline(id) {
+      const p = state.projects.find(x => x.id === id);
+      if (!p || p.category !== 'pipeline') return;
+      const newId = `PRJ-${String(seqPrj++).padStart(2, '0')}`;
+      p.id = newId;
+      p.category = 'active';
+      p.health = 'In Progress';
+      renderAll();
+      showToast(`Promoted "${p.name}" to Active (${newId})`);
+    }
+
+    function openProjectDrawer(id) {
+      const p = state.projects.find(x => x.id === id);
+      if (!p) return;
+      activeProjectId = id;
+      document.getElementById('pdId').textContent = p.id;
+      document.getElementById('pdCat').textContent = p.category;
+      document.getElementById('pdName').value = p.name;
+      document.getElementById('pdTarget').value = p.target;
+      document.getElementById('pdSupport').value = (p.supporting || []).join(', ');
+      document.getElementById('pdKpi').value = p.kpi || '';
+      document.getElementById('pdComplexity').value = p.complexity || 'Medium';
+      document.getElementById('pdEffortWeeks').value = p.effortWeeks || 12;
+      document.getElementById('pdNotes').value = p.notes || '';
+
+      const opts = p.category === 'active' ? ['On Track', 'In Progress', 'At Risk'] : ['Business Case', 'Discovery', 'Scoped / Unfunded'];
+      document.getElementById('pdStatus').innerHTML = opts.map(o => `<option value="${o}" ${o === p.health ? 'selected' : ''}>${o}</option>`).join('');
+      document.getElementById('pdLead').innerHTML = getActiveExecutivePillars().map(pil => `<option value="${pil}" ${pil === p.lead ? 'selected' : ''}>${pil}</option>`).join('');
+
+      document.getElementById('projectDrawerOverlay').classList.remove('hidden');
+      requestAnimationFrame(() => {
+        document.getElementById('projectDrawerBackdrop').classList.remove('opacity-0');
+        document.getElementById('projectDrawerPanel').classList.remove('translate-x-full');
+      });
+    }
+
+    function closeProjectDrawer() {
+      document.getElementById('projectDrawerBackdrop').classList.add('opacity-0');
+      document.getElementById('projectDrawerPanel').classList.add('translate-x-full');
+      setTimeout(() => { document.getElementById('projectDrawerOverlay').classList.add('hidden'); activeProjectId = null; }, 220);
+    }
+
+    function saveProjectDrawer() {
+      const p = state.projects.find(x => x.id === activeProjectId);
+      if (!p) return;
+      p.name = document.getElementById('pdName').value.trim() || p.name;
+      p.health = document.getElementById('pdStatus').value;
+      p.target = document.getElementById('pdTarget').value.trim();
+      p.lead = document.getElementById('pdLead').value;
+      const supRaw = document.getElementById('pdSupport').value.trim();
+      p.supporting = supRaw ? supRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+      p.kpi = document.getElementById('pdKpi').value.trim();
+      p.complexity = document.getElementById('pdComplexity').value;
+      p.effortWeeks = Math.max(2, parseInt(document.getElementById('pdEffortWeeks').value, 10) || 12);
+      p.notes = document.getElementById('pdNotes').value.trim();
+      closeProjectDrawer();
+      renderAll();
+      showToast(`Saved ${p.id}`);
+    }
+
+    function deleteCurrentProject() {
+      if (!activeProjectId) return;
+      state.projects = state.projects.filter(p => p.id !== activeProjectId);
+      closeProjectDrawer();
+      renderAll();
+      showToast('Deleted project');
+    }
+
+    function openNewProjectModal() {
+      document.getElementById('npLead').innerHTML = getActiveExecutivePillars().map(pil => `<option value="${pil}">${pil}</option>`).join('');
+      const m = document.getElementById('newProjectModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      document.getElementById('npName').focus();
+    }
+
+    document.getElementById('newProjectForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cat = document.getElementById('npCategory').value;
+      const name = document.getElementById('npName').value.trim();
+      if (!name) return;
+      const id = cat === 'active' ? `PRJ-${String(seqPrj++).padStart(2, '0')}` : `PIP-${String(seqPip++).padStart(2, '0')}`;
+      state.projects.push({
+        id, category: cat, name,
+        lead: document.getElementById('npLead').value,
+        supporting: [],
+        health: cat === 'active' ? 'In Progress' : 'Discovery',
+        target: document.getElementById('npTarget').value.trim() || 'Q2 2027',
+        kpi: document.getElementById('npKpi').value.trim() || 'TBD',
+        complexity: 'Medium',
+        effortWeeks: 14,
+        startMonth: cat === 'active' ? 1.0 : 4.5,
+        durationMonths: 2.0,
+        dependsOn: [],
+        notes: 'Newly created initiative.'
+      });
+      closeModal('newProjectModal');
+      e.target.reset();
+      renderAll();
+      showToast(`Created ${id}`);
+    });
+
+    // =========================================================================
+    // 6.5. VIEW 3.5: PRODUCT DEVELOPMENT ROADMAP (#roadmap)
+    // =========================================================================
+    const COMPLEXITY_META = {
+      'Very High': { cls: 'bg-purple-100 text-purple-800 border-purple-200', mult: 1.35, label: 'Very High (XL)' },
+      'High':      { cls: 'bg-brand-redBg text-brand-redText border-red-200', mult: 1.15, label: 'High (L)' },
+      'Medium':    { cls: 'bg-brand-yellowBg text-brand-yellowText border-amber-200', mult: 1.0, label: 'Medium (M)' },
+      'Low':       { cls: 'bg-brand-greenBg text-brand-greenText border-emerald-200', mult: 0.85, label: 'Low (S)' }
+    };
+
+    function setTeamAvailability(val) {
+      state.teamAvailability = Math.min(100, Math.max(55, parseInt(val, 10) || 85));
+      document.getElementById('rmAvailabilitySlider').value = state.teamAvailability;
+      document.getElementById('rmAvailabilityVal').textContent = `${state.teamAvailability}%`;
+      renderRoadmapView();
+    }
+
+    function getPillarHeadcount(pillar) {
+      return state.orgNodes
+        .filter(n => n.pillar === pillar)
+        .reduce((sum, n) => sum + (parseInt(n.headcount, 10) || 0), 0);
+    }
+
+    function renderRoadmapView() {
+      const avail = state.teamAvailability;
+      document.getElementById('rmAvailabilitySlider').value = avail;
+      document.getElementById('rmAvailabilityVal').textContent = `${avail}%`;
+
+      // Populate Pillar filter dynamically
+      const pillars = getActiveExecutivePillars().filter(p => p !== 'CEO');
+      const pilSel = document.getElementById('rmPillarFilter');
+      pilSel.innerHTML = `<option value="All">All Pillars</option>` +
+        pillars.map(p => `<option value="${p}" ${p === state.roadmapPillarFilter ? 'selected' : ''}>${p}</option>`).join('');
+
+      // Filter projects
+      const filtered = state.projects.filter(p => {
+        if (state.roadmapScopeFilter !== 'all' && p.category !== state.roadmapScopeFilter) return false;
+        if (state.roadmapPillarFilter !== 'All' && p.lead !== state.roadmapPillarFilter && !(p.supporting || []).includes(state.roadmapPillarFilter)) return false;
+        if (state.roadmapComplexityFilter !== 'All' && (p.complexity || 'Medium') !== state.roadmapComplexityFilter) return false;
+        return true;
+      });
+
+      // KPIs
+      const totalEffort = filtered.reduce((s, p) => s + (p.effortWeeks || 12), 0);
+      const highComplexCount = filtered.filter(p => ['High', 'Very High'].includes(p.complexity)).length;
+      document.getElementById('rmKpiEffort').textContent = `${totalEffort} wks`;
+      document.getElementById('rmKpiAvail').textContent = `${avail}%`;
+      document.getElementById('rmKpiComplex').textContent = highComplexCount;
+
+      // Availability stretch factor (baseline 85%)
+      const stretchFactor = avail < 85 ? (85 / avail) : 1.0;
+
+      // Render Gantt Rows (10 months = 100% width; Dec '26 = 0 .. Sep '27 = 9)
+      const ganttBody = document.getElementById('roadmapGanttBody');
+      if (filtered.length === 0) {
+        ganttBody.innerHTML = `<div class="py-10 text-center text-sm text-brand-subtle">No roadmap initiatives match your current filters.</div>`;
+      } else {
+        ganttBody.innerHTML = filtered.map(p => {
+          const cMeta = COMPLEXITY_META[p.complexity || 'Medium'] || COMPLEXITY_META.Medium;
+          const start = Math.max(0, Math.min(9, p.startMonth ?? 0));
+          const baseDur = Math.max(0.8, p.durationMonths ?? 2.0);
+          const stretchedDur = +(baseDur * stretchFactor).toFixed(2);
+          const bufferDur = Math.max(0, +(stretchedDur - baseDur).toFixed(2));
+
+          const leftPct = (start / 10) * 100;
+          const baseWidthPct = Math.min(100 - leftPct, (baseDur / 10) * 100);
+          const bufferWidthPct = Math.min(100 - leftPct - baseWidthPct, (bufferDur / 10) * 100);
+
+          const barBg = p.category === 'pipeline'
+            ? 'bg-slate-400'
+            : (p.health === 'At Risk' ? 'bg-[#DE350B]' : (p.health === 'In Progress' ? 'bg-[#0052CC]' : 'bg-[#00875A]'));
+
+          const comp = p.category === 'active' ? getProjectCompletion(p.id).pct : 0;
+
+          return `
+            <div onclick="openProjectDrawer('${p.id}')" class="grid grid-cols-12 items-center hover:bg-[#FAFBFC] transition-colors cursor-pointer">
+              <!-- Left Info Column -->
+              <div class="col-span-4 py-3 px-4 border-r border-brand-border space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded bg-[#F4F5F7] border border-brand-border text-[10px] font-bold text-brand-text shrink-0">${p.id}</span>
+                    <span class="text-xs font-bold text-brand-text truncate">${p.name}</span>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap ${cMeta.cls}">${p.complexity || 'Medium'}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-[10px] text-brand-subtle">
+                  <span class="font-semibold text-brand-text">Lead: ${p.lead}</span>
+                  <span>·</span>
+                  <span>${p.effortWeeks || 12} dev-wks</span>
+                  ${(p.dependsOn && p.dependsOn.length) ? `<span>·</span><span class="text-amber-700 font-semibold">Deps: ${p.dependsOn.join(', ')}</span>` : ''}
+                </div>
+              </div>
+
+              <!-- Right 10-Month Gantt Track -->
+              <div class="col-span-8 relative h-14 grid grid-cols-10">
+                ${Array.from({ length: 10 }).map((_, idx) => `<div class="border-r ${idx === 0 || idx === 3 || idx === 6 ? 'border-brand-border' : 'border-gray-100'} ${idx === 0 ? 'bg-blue-50/25' : ''}"></div>`).join('')}
+
+                <!-- Today Marker (Dec 13 ~ 4.2% into 10-month track) -->
+                <div class="absolute top-0 bottom-0 w-0.5 bg-brand-blue/60 z-10 pointer-events-none" style="left: 4.2%" title="Today: Dec 13, 2026"></div>
+
+                <!-- Base Timeline Bar -->
+                <div class="absolute top-1/2 -translate-y-1/2 h-7 rounded-md ${barBg} text-white shadow-xs flex items-center px-2 overflow-hidden z-20"
+                     style="left: ${leftPct}%; width: ${baseWidthPct}%;"
+                     title="${p.id}: ${p.name} (${p.effortWeeks} dev-wks · ${p.complexity})">
+                  <span class="text-[10px] font-bold truncate">
+                    ${p.category === 'active' ? `${comp}% · ${p.target}` : `Planned · ${p.target}`}
+                  </span>
+                </div>
+
+                <!-- Availability Slip Buffer Bar (shown when availability < 85%) -->
+                ${bufferWidthPct > 0.5 ? `
+                  <div class="absolute top-1/2 -translate-y-1/2 h-7 rounded-r-md bg-amber-300/80 border border-dashed border-amber-700 text-amber-950 flex items-center justify-center px-1 z-20"
+                       style="left: ${leftPct + baseWidthPct}%; width: ${bufferWidthPct}%;"
+                       title="Schedule slip risk at ${avail}% availability (+${bufferDur.toFixed(1)} mo buffer)">
+                    <span class="text-[9px] font-extrabold truncate">+${Math.round(bufferDur * 4)}w</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Team Availability & Quarterly Capacity Matrix
+      const deliveryPillars = ['CTO', 'Product Mgmt', 'Sales', 'Operations & Fulfillment', 'Marketing & Growth', 'Finance'];
+      const quarters = [
+        { label: 'Q4 2026', start: 0, end: 1, weeks: 4 },
+        { label: 'Q1 2027', start: 1, end: 4, weeks: 12 },
+        { label: 'Q2 2027', start: 4, end: 7, weeks: 12 },
+        { label: 'Q3 2027', start: 7, end: 10, weeks: 12 }
+      ];
+
+      let overAllocCount = 0;
+      const capRowsHtml = deliveryPillars.map(pil => {
+        const hc = Math.max(1, getPillarHeadcount(pil));
+        // Effective delivery capacity per full 12-week quarter (assuming 65% of org HC is project-allocated vs BAU ops)
+        const fullQtrCap = Math.max(4, Math.round(hc * 0.65 * 12 * (avail / 100)));
+
+        const qCells = quarters.map(q => {
+          const qCap = Math.max(2, Math.round(hc * 0.65 * q.weeks * (avail / 100)));
+          let demand = 0;
+
+          state.projects.forEach(p => {
+            const pStart = p.startMonth ?? 0;
+            const pEnd = pStart + ((p.durationMonths ?? 2) * stretchFactor);
+            const overlap = Math.max(0, Math.min(pEnd, q.end) - Math.max(pStart, q.start));
+            if (overlap <= 0) return;
+
+            const shareOfProject = overlap / Math.max(0.5, (pEnd - pStart));
+            const cMult = (COMPLEXITY_META[p.complexity || 'Medium'] || COMPLEXITY_META.Medium).mult;
+            const weightedEffort = (p.effortWeeks || 12) * cMult;
+
+            if (p.lead === pil) demand += weightedEffort * 0.65 * shareOfProject;
+            else if ((p.supporting || []).includes(pil)) demand += weightedEffort * 0.25 * shareOfProject;
+          });
+
+          const utilPct = Math.min(140, Math.round((demand / qCap) * 100));
+          if (utilPct > 95) overAllocCount++;
+
+          const pillCls = utilPct > 95
+            ? 'bg-brand-redBg text-brand-redText border-red-200'
+            : (utilPct >= 80 ? 'bg-brand-yellowBg text-brand-yellowText border-amber-200' : 'bg-brand-greenBg text-brand-greenText border-emerald-200');
+          const barCls = utilPct > 95 ? 'bg-[#DE350B]' : (utilPct >= 80 ? 'bg-[#FF991F]' : 'bg-[#00875A]');
+
+          return `
+            <td class="py-3 px-3">
+              <div class="flex items-center justify-between gap-1.5 mb-1">
+                <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${pillCls}">${utilPct}%</span>
+                <span class="text-[10px] text-brand-subtle">${Math.round(demand)}/${qCap}w</span>
+              </div>
+              <div class="w-full h-1.5 bg-[#EBECF0] rounded-full overflow-hidden">
+                <div class="${barCls} h-full rounded-full transition-all duration-300" style="width: ${Math.min(100, utilPct)}%"></div>
+              </div>
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-[#FAFBFC]">
+            <td class="py-3 pl-5 pr-3 font-bold text-brand-text whitespace-nowrap">${pil}</td>
+            <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 rounded bg-[#F4F5F7] font-bold text-brand-text">${hc}</span></td>
+            <td class="py-3 px-3 text-center text-brand-subtle font-medium">${fullQtrCap} wks</td>
+            ${qCells}
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('roadmapCapacityBody').innerHTML = capRowsHtml;
+      document.getElementById('rmKpiAlerts').textContent = overAllocCount;
+      document.getElementById('rmKpiCapSub').textContent = `Baseline 85% · ${avail < 85 ? 'Slip buffer active' : 'On schedule'}`;
+    }
+
+    function onSprintProjectChange(val) {
+      state.sprintProjectFilter = val;
+      renderSprintsView();
+    }
+
+    function switchSprintSubView(sub) {
+      state.sprintSubView = sub;
+      renderSprintsView();
+    }
+
+    function renderScrumBoard(scopedIssues) {
+      const container = document.getElementById('kanbanColumnsContainer');
+      container.innerHTML = COLUMNS.map(col => {
+        const colIssues = scopedIssues.filter(i => i.status === col);
+        const colPts = colIssues.reduce((s, i) => s + (i.storyPoints || 0), 0);
+        return `
+          <section class="w-72 min-w-[272px] shrink-0 bg-[#EBECF0]/75 rounded-lg p-2.5 flex flex-col max-h-[calc(100vh-205px)] transition-colors"
+            data-col="${col}"
+            ondragover="event.preventDefault(); this.classList.add('column-drop-active')"
+            ondragleave="if(!this.contains(event.relatedTarget)) this.classList.remove('column-drop-active')"
+            ondrop="handleKanbanDrop(event, '${col}')"
+          >
+            <div class="px-1.5 py-1.5 mb-2 flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-brand-subtle">${col}</h2>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#DFE1E6] text-brand-text">${colIssues.length}</span>
+              </div>
+              <span class="text-[11px] font-semibold text-brand-subtle">${colPts} pts</span>
+            </div>
+            <div class="flex-1 overflow-y-auto space-y-2.5 pr-0.5 min-h-[70px]">
+              ${colIssues.length === 0 ? `<div class="py-8 text-center text-[11px] text-brand-subtle border border-dashed border-gray-300 rounded-md">Drop here</div>` : colIssues.map(i => `
+                <article draggable="true"
+                  ondragstart="draggedIssueKey='${i.key}'; event.dataTransfer.setData('text/plain','${i.key}'); this.classList.add('dragging')"
+                  ondragend="this.classList.remove('dragging'); document.querySelectorAll('[data-col]').forEach(el=>el.classList.remove('column-drop-active'))"
+                  onclick="openIssueDrawer('${i.key}')"
+                  class="kanban-card bg-white rounded-md border ${i.blocked ? 'border-l-4 border-l-[#DE350B] border-red-200' : 'border-brand-border'} p-3 cursor-pointer select-none"
+                >
+                  <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F4F5F7] text-brand-subtle border border-brand-border">${i.projectId}</span>
+                    ${i.blocked ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-brand-redBg text-brand-redText uppercase">BLOCKED</span>` : ''}
+                  </div>
+                  <div class="text-xs sm:text-[13px] font-medium text-brand-text leading-snug mb-2.5">${i.summary}</div>
+                  ${i.blocked && i.blockedReason ? `<div class="mb-2 text-[11px] text-brand-redText bg-brand-redBg/60 px-2 py-1 rounded">${i.blockedReason}</div>` : ''}
+                  <div class="flex items-center justify-between pt-1">
+                    <div class="flex items-center gap-1.5">
+                      ${getTypeIcon(i.type)}
+                      <span class="text-[11px] font-semibold text-brand-subtle">${i.key}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      ${getPriorityBadge(i.priority)}
+                      <span class="w-5 h-5 rounded-full bg-[#DFE1E6] text-brand-text text-[10px] font-bold inline-flex items-center justify-center">${i.storyPoints}</span>
+                      ${getAvatar(i.assignee)}
+                    </div>
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }).join('');
+    }
+
+    function handleKanbanDrop(event, targetStatus) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('column-drop-active');
+      const key = event.dataTransfer.getData('text/plain') || draggedIssueKey;
+      draggedIssueKey = null;
+      if (!key) return;
+      const issue = state.issues.find(i => i.key === key);
+      if (!issue || issue.status === targetStatus) return;
+      issue.status = targetStatus;
+      renderAll();
+      showToast(`Moved ${issue.key} to ${targetStatus}`);
+    }
+
+    function setBacklogType(type) {
+      state.backlogTypeFilter = type;
+      document.querySelectorAll('.btype-btn').forEach(btn => {
+        const active = btn.dataset.btype === type;
+        btn.className = active
+          ? 'btype-btn px-2.5 py-1 text-xs font-semibold rounded bg-white text-brand-blue shadow-xs cursor-pointer'
+          : 'btype-btn px-2.5 py-1 text-xs font-medium rounded text-brand-subtle cursor-pointer';
+      });
+      renderSprintsView();
+    }
+
+    function changeIssueSprint(key, newSprint) {
+      const issue = state.issues.find(i => i.key === key);
+      if (!issue || issue.sprint === newSprint) return;
+      issue.sprint = newSprint;
+      renderAll();
+      showToast(`Moved ${issue.key} to ${newSprint}`);
+    }
+
+    function renderBacklogSubView(scopedIssues) {
+      const q = (document.getElementById('backlogSearch').value || '').trim().toLowerCase();
+      const filtered = scopedIssues.filter(i => {
+        if (state.backlogTypeFilter !== 'All' && i.type !== state.backlogTypeFilter) return false;
+        if (q) {
+          const hay = `${i.key} ${i.summary} ${i.projectId} ${i.status} ${ASSIGNEES[i.assignee]?.name || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const sprintGroups = [
+        { id: 'Sprint 1', label: 'Sprint 1 (Active)', badge: 'bg-brand-greenBg text-brand-greenText' },
+        { id: 'Sprint 2', label: 'Sprint 2 (Planned)', badge: 'bg-brand-blueLight text-brand-blue' },
+        { id: 'Backlog', label: 'Product Backlog', badge: 'bg-[#DFE1E6] text-[#42526E]' }
+      ];
+
+      document.getElementById('backlogAccordions').innerHTML = sprintGroups.map(g => {
+        const items = filtered.filter(i => i.sprint === g.id);
+        const pts = items.reduce((s, i) => s + (i.storyPoints || 0), 0);
+        return `
+          <div class="bg-[#F4F5F7] rounded-lg border border-brand-border overflow-hidden">
+            <div class="px-4 py-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-brand-text">${g.label}</h3>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${g.badge}">${items.length} issues</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-white border border-brand-border text-xs font-bold text-brand-text">${pts} pts</span>
+            </div>
+            <div class="bg-white border-t border-brand-border divide-y divide-gray-100">
+              ${items.length === 0 ? `<div class="py-5 text-center text-xs text-brand-subtle">No issues in ${g.id}.</div>` : items.map(i => `
+                <div onclick="openIssueDrawer('${i.key}')" class="px-4 py-2.5 hover:bg-[#FAFBFC] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 cursor-pointer">
+                  <div class="flex items-center gap-2 min-w-0 flex-1">
+                    ${getTypeIcon(i.type)}
+                    <span class="text-xs font-bold text-brand-blue whitespace-nowrap">${i.key}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-[#F4F5F7] border border-brand-border text-[10px] font-bold text-brand-subtle">${i.projectId}</span>
+                    <span class="text-xs sm:text-sm font-medium text-brand-text truncate">${i.summary}</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 ml-auto">
+                    <select onclick="event.stopPropagation()" onchange="changeIssueSprint('${i.key}', this.value)" class="bg-[#FAFBFC] border border-brand-border rounded px-2 py-1 text-[11px] font-semibold text-brand-text cursor-pointer">
+                      <option value="Sprint 1" ${i.sprint === 'Sprint 1' ? 'selected' : ''}>Sprint 1</option>
+                      <option value="Sprint 2" ${i.sprint === 'Sprint 2' ? 'selected' : ''}>Sprint 2</option>
+                      <option value="Backlog" ${i.sprint === 'Backlog' ? 'selected' : ''}>Backlog</option>
+                    </select>
+                    ${getPriorityBadge(i.priority)}
+                    <span class="w-5 h-5 rounded-full bg-[#DFE1E6] text-brand-text text-[10px] font-bold inline-flex items-center justify-center">${i.storyPoints}</span>
+                    ${getAvatar(i.assignee)}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setUrgentFilter(filter) {
+      state.urgentFilter = filter;
+      renderSprintsView();
+    }
+
+    function renderHealthDashboard(scopedIssues) {
+      const totalPts = scopedIssues.reduce((s, i) => s + (i.storyPoints || 0), 0) || 1;
+      const donePts = scopedIssues.filter(i => i.status === 'Done').reduce((s, i) => s + (i.storyPoints || 0), 0);
+      const inProgPts = scopedIssues.filter(i => ['In Progress', 'In Review', 'QA Testing', 'Ready for Release'].includes(i.status)).reduce((s, i) => s + (i.storyPoints || 0), 0);
+      const donePct = Math.round((donePts / totalPts) * 100);
+      const inProgPct = Math.round((inProgPts / totalPts) * 100);
+      const toDoPct = Math.max(0, 100 - donePct - inProgPct);
+
+      document.getElementById('dashBarDone').style.width = `${donePct}%`;
+      document.getElementById('dashBarInProg').style.width = `${inProgPct}%`;
+      document.getElementById('dashBarToDo').style.width = `${toDoPct}%`;
+      document.getElementById('dashPctDone').textContent = `${donePct}%`;
+      document.getElementById('dashPctInProg').textContent = `${inProgPct}%`;
+      document.getElementById('dashPctToDo').textContent = `${toDoPct}%`;
+      document.getElementById('dashHealthSummary').textContent = `${donePts} of ${totalPts} Story Points Done`;
+
+      // Immediate Attention — High Priority & At-Risk Issues
+      const atRiskProjectIds = new Set(state.projects.filter(p => p.health === 'At Risk').map(p => p.id));
+      const allUrgent = scopedIssues.filter(i => {
+        if (i.status === 'Done') return false;
+        const isHighPrio = i.priority === 'Highest' || i.priority === 'High';
+        const isAtRiskProj = atRiskProjectIds.has(i.projectId);
+        const isBlocked = Boolean(i.blocked);
+        const isCritBug = i.type === 'Bug' && i.priority === 'Highest';
+        return isHighPrio || isAtRiskProj || isBlocked || isCritBug;
+      });
+
+      const filteredUrgent = allUrgent.filter(i => {
+        if (state.urgentFilter === 'priority') return i.priority === 'Highest' || i.priority === 'High';
+        if (state.urgentFilter === 'atrisk') return atRiskProjectIds.has(i.projectId);
+        if (state.urgentFilter === 'blocked') return Boolean(i.blocked) || (i.type === 'Bug' && i.priority === 'Highest');
+        return true;
+      });
+
+      document.getElementById('dashUrgentCount').textContent = filteredUrgent.length;
+
+      document.querySelectorAll('.ufilter-btn').forEach(btn => {
+        const active = btn.dataset.ufilter === state.urgentFilter;
+        btn.className = active
+          ? 'ufilter-btn px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer bg-[#BF2600] text-white shadow-xs'
+          : 'ufilter-btn px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer bg-white text-brand-subtle border border-brand-border hover:bg-[#F4F5F7] hover:text-brand-text';
+      });
+
+      const statusPillCls = (st) => {
+        const map = {
+          'To Do': 'bg-[#DFE1E6] text-[#42526E]',
+          'In Progress': 'bg-brand-blueLight text-brand-blue',
+          'In Review': 'bg-brand-blueLight text-brand-blue',
+          'QA Testing': 'bg-[#EAE6FF] text-[#403294]',
+          'Ready for Release': 'bg-[#E6FCFF] text-[#006644]'
+        };
+        return map[st] || 'bg-gray-100 text-gray-700';
+      };
+
+      document.getElementById('dashUrgentBody').innerHTML = filteredUrgent.length === 0
+        ? `<tr><td colspan="7" class="py-7 text-center text-brand-subtle">No issues match this urgency filter. Great job!</td></tr>`
+        : filteredUrgent.map(i => {
+            const reasons = [];
+            if (atRiskProjectIds.has(i.projectId)) reasons.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 border border-red-200 whitespace-nowrap">At-Risk Project</span>`);
+            if (i.priority === 'Highest') reasons.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFEBE6] text-[#BF2600] border border-red-300 whitespace-nowrap">Highest Priority</span>`);
+            else if (i.priority === 'High') reasons.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200 whitespace-nowrap">High Priority</span>`);
+            if (i.blocked) reasons.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap">Blocked</span>`);
+            if (i.type === 'Bug' && i.priority === 'Highest') reasons.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 whitespace-nowrap">Critical Bug</span>`);
+
+            return `
+              <tr onclick="openIssueDrawer('${i.key}')" class="hover:bg-[#FFF5F3]/70 transition-colors cursor-pointer">
+                <td class="py-3 pl-5 pr-3 whitespace-nowrap">
+                  <div class="flex items-center gap-1.5">
+                    ${getTypeIcon(i.type)}
+                    <span class="font-bold text-brand-blue hover:underline">${i.key}</span>
+                  </div>
+                </td>
+                <td class="py-3 px-3">
+                  <div class="font-semibold text-brand-text leading-snug">${i.summary}</div>
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-[#F4F5F7] border border-brand-border text-[10px] font-bold text-brand-subtle">${i.projectId}</span>
+                    ${i.blocked && i.blockedReason ? `<span class="text-[11px] text-brand-redText">${i.blockedReason}</span>` : ''}
+                  </div>
+                </td>
+                <td class="py-3 px-3">
+                  <div class="flex flex-wrap gap-1">${reasons.join('')}</div>
+                </td>
+                <td class="py-3 px-3 whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${statusPillCls(i.status)}">${i.status}</span>
+                </td>
+                <td class="py-3 px-3 text-center">${getAvatar(i.assignee)}</td>
+                <td class="py-3 px-3 text-center">
+                  <span class="w-6 h-5 rounded-full bg-[#DFE1E6] text-brand-text text-[11px] font-bold inline-flex items-center justify-center">${i.storyPoints}</span>
+                </td>
+                <td class="py-3 pl-3 pr-5 text-right whitespace-nowrap">
+                  <button type="button" onclick="event.stopPropagation(); openIssueDrawer('${i.key}')" class="px-2.5 py-1 rounded-md border border-brand-border bg-white hover:bg-brand-blue hover:text-white hover:border-brand-blue text-[11px] font-semibold text-brand-text transition-colors cursor-pointer">
+                    Inspect / Update
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+      // Blocked Table
+      const blocked = scopedIssues.filter(i => i.blocked && i.status !== 'Done');
+      document.getElementById('dashBlockedCount').textContent = blocked.length;
+      document.getElementById('dashBlockedBody').innerHTML = blocked.length === 0
+        ? `<tr><td colspan="3" class="py-5 text-center text-brand-subtle">No blocked issues.</td></tr>`
+        : blocked.map(i => `
+            <tr onclick="openIssueDrawer('${i.key}')" class="hover:bg-[#F4F5F7] cursor-pointer">
+              <td class="py-2.5 pl-4 pr-2 font-bold text-brand-blue whitespace-nowrap">${i.key}</td>
+              <td class="py-2.5 px-2"><div class="font-medium text-brand-text">${i.summary}</div><div class="text-[11px] text-brand-redText">${i.blockedReason}</div></td>
+              <td class="py-2.5 pl-2 pr-4 whitespace-nowrap font-semibold">${i.status}</td>
+            </tr>
+          `).join('');
+
+      // Critical / High Bugs Table
+      const bugs = scopedIssues.filter(i => i.type === 'Bug' && i.status !== 'Done' && ['Highest', 'High'].includes(i.priority));
+      document.getElementById('dashBugsCount').textContent = bugs.length;
+      document.getElementById('dashBugsBody').innerHTML = bugs.length === 0
+        ? `<tr><td colspan="4" class="py-5 text-center text-brand-subtle">No open Critical/High bugs.</td></tr>`
+        : bugs.map(i => `
+            <tr onclick="openIssueDrawer('${i.key}')" class="hover:bg-[#F4F5F7] cursor-pointer">
+              <td class="py-2.5 pl-4 pr-2 font-bold text-brand-blue whitespace-nowrap">${i.key}</td>
+              <td class="py-2.5 px-2 font-medium text-brand-text">${i.summary}</td>
+              <td class="py-2.5 px-2">${getPriorityBadge(i.priority)} ${i.priority}</td>
+              <td class="py-2.5 pl-2 pr-4 whitespace-nowrap font-semibold">${i.status}</td>
+            </tr>
+          `).join('');
+
+      // Chart 1: Status Doughnut
+      const counts = COLUMNS.map(c => scopedIssues.filter(i => i.status === c).length);
+      const colors = ['#C1C7D0', '#0052CC', '#2684FF', '#6554C0', '#00B8D9', '#00875A'];
+      if (statusChart) { statusChart.data.datasets[0].data = counts; statusChart.update(); }
+      else {
+        statusChart = new Chart(document.getElementById('statusDoughnutChart'), {
+          type: 'doughnut',
+          data: { labels: COLUMNS, datasets: [{ data: counts, backgroundColor: colors, borderWidth: 2, borderColor: '#FFF' }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { family: 'Inter', size: 11 } } } } }
+        });
+      }
+
+      // Chart 2: Project Progress Bar
+      const activeProjs = state.projects.filter(p => p.category === 'active');
+      const pLabels = activeProjs.map(p => p.id);
+      const pData = activeProjs.map(p => getProjectCompletion(p.id).pct);
+      if (progressChart) { progressChart.data.labels = pLabels; progressChart.data.datasets[0].data = pData; progressChart.update(); }
+      else {
+        progressChart = new Chart(document.getElementById('projectProgressChart'), {
+          type: 'bar',
+          data: { labels: pLabels, datasets: [{ label: '% Done', data: pData, backgroundColor: '#0052CC', borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } } }
+        });
+      }
+    }
+
+    // Issue Drawer & Create Issue Modal
+    function openIssueDrawer(key) {
+      const i = state.issues.find(x => x.key === key);
+      if (!i) return;
+      activeIssueKey = key;
+      document.getElementById('idTypeIcon').innerHTML = getTypeIcon(i.type);
+      document.getElementById('idKey').textContent = i.key;
+      document.getElementById('idProjTag').textContent = i.projectId;
+      document.getElementById('idSummary').value = i.summary;
+      document.getElementById('idProject').innerHTML = state.projects.filter(p => p.category === 'active')
+        .map(p => `<option value="${p.id}" ${p.id === i.projectId ? 'selected' : ''}>${p.id}: ${p.name}</option>`).join('');
+      document.getElementById('idStatus').value = i.status;
+      document.getElementById('idSprint').value = i.sprint;
+      document.getElementById('idPriority').value = i.priority;
+      document.getElementById('idAssignee').value = i.assignee;
+      document.getElementById('idPoints').value = i.storyPoints;
+      document.getElementById('idBlocked').checked = Boolean(i.blocked);
+      document.getElementById('idBlockedReason').value = i.blockedReason || '';
+      document.getElementById('idBlockedReasonWrap').classList.toggle('hidden', !i.blocked);
+
+      document.getElementById('issueDrawerOverlay').classList.remove('hidden');
+      requestAnimationFrame(() => {
+        document.getElementById('issueDrawerBackdrop').classList.remove('opacity-0');
+        document.getElementById('issueDrawerPanel').classList.remove('translate-x-full');
+      });
+    }
+
+    function closeIssueDrawer() {
+      document.getElementById('issueDrawerBackdrop').classList.add('opacity-0');
+      document.getElementById('issueDrawerPanel').classList.add('translate-x-full');
+      setTimeout(() => { document.getElementById('issueDrawerOverlay').classList.add('hidden'); activeIssueKey = null; }, 220);
+    }
+
+    function saveIssueDrawer() {
+      const i = state.issues.find(x => x.key === activeIssueKey);
+      if (!i) return;
+      i.summary = document.getElementById('idSummary').value.trim() || i.summary;
+      i.projectId = document.getElementById('idProject').value;
+      i.status = document.getElementById('idStatus').value;
+      i.sprint = document.getElementById('idSprint').value;
+      i.priority = document.getElementById('idPriority').value;
+      i.assignee = document.getElementById('idAssignee').value;
+      i.storyPoints = Math.max(0, parseInt(document.getElementById('idPoints').value, 10) || 0);
+      i.blocked = document.getElementById('idBlocked').checked;
+      i.blockedReason = i.blocked ? document.getElementById('idBlockedReason').value.trim() : '';
+      closeIssueDrawer();
+      renderAll();
+      showToast(`Saved ${i.key}`);
+    }
+
+    function deleteCurrentIssue() {
+      if (!activeIssueKey) return;
+      state.issues = state.issues.filter(i => i.key !== activeIssueKey);
+      closeIssueDrawer();
+      renderAll();
+      showToast('Deleted issue');
+    }
+
+    function openCreateIssueModal() {
+      const activeProjs = state.projects.filter(p => p.category === 'active');
+      const def = state.sprintProjectFilter !== 'all' ? state.sprintProjectFilter : (activeProjs[0]?.id || 'PRJ-01');
+      document.getElementById('ciProject').innerHTML = activeProjs.map(p => `<option value="${p.id}" ${p.id === def ? 'selected' : ''}>${p.id}: ${p.name}</option>`).join('');
+      const m = document.getElementById('createIssueModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      document.getElementById('ciSummary').focus();
+    }
+
+    document.getElementById('createIssueForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const projectId = document.getElementById('ciProject').value;
+      const summary = document.getElementById('ciSummary').value.trim();
+      if (!summary) return;
+      const prefix = projectId === 'PRJ-03' ? 'RMA' : projectId === 'PRJ-04' ? 'SUP' : projectId === 'PRJ-05' ? 'MKT' : projectId === 'PRJ-06' ? 'FIN' : 'ECOM';
+      const maxN = Math.max(100, ...state.issues.filter(i => i.key.startsWith(prefix + '-')).map(i => parseInt(i.key.split('-')[1], 10) || 0));
+      const key = `${prefix}-${maxN + 1}`;
+      state.issues.unshift({
+        key, projectId,
+        type: document.getElementById('ciType').value,
+        status: 'To Do',
+        priority: document.getElementById('ciPriority').value,
+        storyPoints: Math.max(1, parseInt(document.getElementById('ciPoints').value, 10) || 3),
+        assignee: 'UN',
+        sprint: document.getElementById('ciSprint').value,
+        blocked: false, blockedReason: '', summary
+      });
+      closeModal('createIssueModal');
+      e.target.reset();
+      renderAll();
+      showToast(`Created ${key}`);
+    });
+
+    // Global Listeners & Init
+    document.getElementById('portfolioSearch').addEventListener('input', renderPortfolioView);
+    document.getElementById('portfolioPillarFilter').addEventListener('change', renderPortfolioView);
+    document.getElementById('portfolioHealthFilter').addEventListener('change', renderPortfolioView);
+    document.getElementById('backlogSearch').addEventListener('input', () => renderSprintsView());
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (activeRoleId) closeRoleDrawer();
+        if (activeProjectId) closeProjectDrawer();
+        if (activeIssueKey) closeIssueDrawer();
+        ['addRoleModal', 'addWorkflowModal', 'newProjectModal', 'createIssueModal'].forEach(closeModal);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      state.view = getHashView();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
