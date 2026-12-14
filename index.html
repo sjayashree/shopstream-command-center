@@ -2052,6 +2052,55 @@
       document.getElementById('rmKpiCapSub').textContent = `Baseline 85% · ${avail < 85 ? 'Slip buffer active' : 'On schedule'}`;
     }
 
+    // =========================================================================
+    // 7. VIEW 4: SPRINTS (#sprints)
+    // =========================================================================
+    function renderSprintsView() {
+      const activeProjs = state.projects.filter(p => p.category === 'active');
+      const filterEl = document.getElementById('sprintProjectFilter');
+
+      // Reset filter if the previously selected project is no longer active
+      if (state.sprintProjectFilter !== 'all' && !activeProjs.some(p => p.id === state.sprintProjectFilter)) {
+        state.sprintProjectFilter = 'all';
+      }
+
+      // Populate Project Scope selector
+      filterEl.innerHTML =
+        `<option value="all" ${state.sprintProjectFilter === 'all' ? 'selected' : ''}>All Active Projects (${activeProjs.length})</option>` +
+        activeProjs.map(p => `<option value="${p.id}" ${state.sprintProjectFilter === p.id ? 'selected' : ''}>${p.id}: ${p.name}</option>`).join('');
+
+      // Toggle active sub-view and update segmented sub-tab styles
+      ['board', 'backlog', 'dashboard'].forEach(sub => {
+        const panel = document.getElementById(`sprint-sub-${sub}`);
+        const btn = document.getElementById(`subtab-${sub}`);
+        const isActive = state.sprintSubView === sub;
+
+        if (panel) panel.classList.toggle('hidden', !isActive);
+        if (btn) {
+          btn.className = isActive
+            ? 'sprint-subtab px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-white text-brand-blue shadow-xs'
+            : 'sprint-subtab px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer text-brand-subtle hover:text-brand-text';
+        }
+      });
+
+      // Scope issues to selected project (or all active projects)
+      const activeIds = new Set(activeProjs.map(p => p.id));
+      const scopedIssues = state.issues.filter(i => {
+        if (!activeIds.has(i.projectId)) return false;
+        if (state.sprintProjectFilter !== 'all' && i.projectId !== state.sprintProjectFilter) return false;
+        return true;
+      });
+
+      // Render only the currently active Sprints sub-view
+      if (state.sprintSubView === 'board') {
+        renderScrumBoard(scopedIssues.filter(i => i.sprint === 'Sprint 1'));
+      } else if (state.sprintSubView === 'backlog') {
+        renderBacklogSubView(scopedIssues);
+      } else if (state.sprintSubView === 'dashboard') {
+        renderHealthDashboard(scopedIssues);
+      }
+    }
+
     function onSprintProjectChange(val) {
       state.sprintProjectFilter = val;
       renderSprintsView();
@@ -2472,4 +2521,3 @@
   </script>
 </body>
 </html>
-
